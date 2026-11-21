@@ -144,7 +144,7 @@ function realUsage() {
   AiUsage.updateOne = async ({ _id }, update) => { if (!records.has(_id)) records.set(_id, { ...update.$setOnInsert }); };
   AiUsage.findOneAndUpdate = async (query, update) => {
     const record = records.get(query._id);
-    if (!record || (query.count && record.count >= query.count.$lt) || (query.reservedMicros && record.reservedMicros > query.reservedMicros.$lte)) return null;
+    if (!record || (query.count && record.count >= query.count.$lt) || (query.$expr && record.reservedMicros - (record.creditedMicros || 0) > query.$expr.$lte[1])) return null;
     for (const [key, value] of Object.entries(update.$inc)) record[key] += value;
     return { ...record };
   };

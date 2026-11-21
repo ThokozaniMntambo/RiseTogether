@@ -1,32 +1,23 @@
-# React + TypeScript + Vite
+# RiseTogether client
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React/TypeScript, Vite, React Router and the shared light/dark theme. The workspace includes account profiles, Career Coach, CV Coach, Text Interview Coach, a template-based Learning Roadmap, saved feedback and Career Analytics.
 
-Currently, two official plugins are available:
-
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```powershell
+npm ci
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Start the Express API separately from `../Server` with `npm run dev`. Open http://localhost:5173; Vite proxies `/api` to port 5000. See the [root setup guide](../README.md) for server configuration. Never put API keys in client variables.
+
+```powershell
+npm test
+npm run lint
+npm run build
+npm run test:e2e
+```
+
+The build includes TypeScript checks. Frontend tests cover interview/voice state and themes. E2E starts Vite on port 5182, an ephemeral Express fixture and an installed Chromium browser; it exercises real components and routes with mocked database/AI operations. It does not load `.env` or verify real providers. Set `CHROME_PATH` when needed. Browser execution can require sandbox permission.
+
+Saved feedback persists only after the user selects Save feedback. Raw CVs, chat drafts, questions and interview answers remain transient. Profiles and roadmap completion are stored on the server. Live Voice stays disabled unless separately authorized and configured.
+
+See [architecture](../ARCHITECTURE.md) and [handover, demonstration and manual checks](../HANDOVER.md). Build output is `dist`; production requires SPA fallback and an HTTPS `/api` reverse proxy.

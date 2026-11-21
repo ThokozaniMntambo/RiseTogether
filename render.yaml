@@ -1,0 +1,39 @@
+# Preparation only. Creating/syncing a Blueprint deploys a service: obtain approval first.
+services:
+  - type: web
+    name: risetogether-api
+    runtime: node
+    plan: free
+    numInstances: 1
+    rootDir: Server
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/ready
+    autoDeployTrigger: "off"
+    envVars:
+      - key: NODE_VERSION
+        value: 24.13.0
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY_HOPS
+        value: "1"
+      - key: AI_DEV_TEST_MODE
+        value: "false"
+      - key: REALTIME_ENABLED
+        value: "false"
+      - key: JOBS_PROVIDER
+        value: adzuna
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: MONGODB_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+      - key: APPLICATION_DATA_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ADZUNA_APP_ID
+        sync: false
+      - key: ADZUNA_APP_KEY
+        sync: false

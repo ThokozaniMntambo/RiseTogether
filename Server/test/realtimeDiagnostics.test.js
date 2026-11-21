@@ -9,7 +9,7 @@ const Lease = require('../models/RealtimeLease');
 const usage = require('../services/aiUsage');
 const User = require('../models/User');
 const user = '507f1f77bcf86cd799439011';
-const envKeys = ['REALTIME_ENABLED', 'REALTIME_ALLOWED_USER_IDS', 'REALTIME_PROJECT_HARD_CAP_CONFIRMED', 'OPENAI_REALTIME_API_KEY', 'REALTIME_MAX_SECONDS', 'REALTIME_SESSION_RESERVE_USD', 'AI_BUDGET_USD', 'JWT_SECRET'];
+const envKeys = ['OPENAI_API_KEY', 'REALTIME_ENABLED', 'REALTIME_ALLOWED_USER_IDS', 'REALTIME_PROJECT_HARD_CAP_CONFIRMED', 'OPENAI_REALTIME_API_KEY', 'REALTIME_MAX_SECONDS', 'REALTIME_SESSION_RESERVE_USD', 'AI_BUDGET_USD', 'JWT_SECRET'];
 const env = Object.fromEntries(envKeys.map(k => [k, process.env[k]]));
 const originals = { create: live.create, user: User.findById, lease: Lease.create, reserve: usage.reserve, log: console.error };
 let server, base, logs, sequence = 0;
@@ -30,7 +30,7 @@ after(async () => {
   await new Promise(r => server.close(r));
 });
 function configured() {
-  Object.assign(process.env, { REALTIME_ENABLED: 'true', REALTIME_ALLOWED_USER_IDS: user, REALTIME_PROJECT_HARD_CAP_CONFIRMED: 'true', OPENAI_REALTIME_API_KEY: 'mock-key', REALTIME_SESSION_RESERVE_USD: '10', AI_BUDGET_USD: '20' });
+  Object.assign(process.env, { OPENAI_API_KEY: 'mock-feedback', REALTIME_ENABLED: 'true', REALTIME_ALLOWED_USER_IDS: user, REALTIME_PROJECT_HARD_CAP_CONFIRMED: 'true', OPENAI_REALTIME_API_KEY: 'mock-key', REALTIME_SESSION_RESERVE_USD: '10', AI_BUDGET_USD: '20' });
 }
 async function post() {
   const id = (++sequence).toString(16).padStart(24, '0');
@@ -48,7 +48,7 @@ test('reported generic 503 is a local preflight rejection: no lease, quota reser
   assert.ok(logs.every(line => line.includes('"upstreamStatus":null')));
 });
 test('configuration diagnostics distinguish all gates and identify the default $3 budget mismatch', () => {
-  assert.deepEqual(inspect().failures.map(e => e.code), ['VOICE_DISABLED', 'VOICE_ALLOWLIST_EMPTY', 'VOICE_SPENDING_CAP_UNCONFIRMED', 'VOICE_API_KEY_MISSING', 'VOICE_LIMITS_INVALID']);
+  assert.deepEqual(inspect().failures.map(e => e.code), ['VOICE_DISABLED', 'VOICE_ALLOWLIST_EMPTY', 'VOICE_SPENDING_CAP_UNCONFIRMED', 'VOICE_API_KEY_MISSING', 'VOICE_FEEDBACK_KEY_MISSING', 'VOICE_LIMITS_INVALID']);
   configured(); assert.doesNotThrow(() => config(user));
   assert.throws(() => config('other'), { code: 'VOICE_ACCOUNT_NOT_ALLOWED', status: 403 });
   process.env.OPENAI_REALTIME_API_KEY = '  '; assert.ok(inspect().failures.some(e => e.code === 'VOICE_API_KEY_MISSING'));
@@ -76,11 +76,22 @@ test('OpenAI failures retain distinct codes/statuses without returning provider 
     [500, 'server_error', 502, 'VOICE_UNAVAILABLE'],
     [504, 'timeout', 504, 'VOICE_PROVIDER_TIMEOUT'],
   ]) {
-    live.create = async () => { throw Object.assign(new Error('secret provider text containing sk-key and candidate words'), { status, code: errorCode, type: 'invalid_request_error', request_id: 'req_diagnostic123' }); };
+    live.create = async (_user, _setup, _sdp, _voice, { attemptId }) => {
+      const error = Object.assign(new Error('secret provider text containing sk-key and candidate words'), { status, code: errorCode, type: 'invalid_request_error', request_id: 'req_diagnostic123' });
+      logFailure(error, 'create', 'provider_create', attemptId);
+      throw error;
+    };
     const result = await post(); assert.equal(result.status, expectedStatus); assert.equal(result.body.code, expectedCode);
     assert.ok(!JSON.stringify(result).includes('secret')); assert.ok(!JSON.stringify(result).includes('req_diagnostic123'));
     if (expectedCode === 'VOICE_PROVIDER_RATE_LIMIT') assert.equal(result.retryAfter, '30');
-    const last = logs.at(-1); assert.ok(last.includes(`"upstreamStatus":${status}`)); assert.ok(last.includes(`"errorCode":"${errorCode}"`)); assert.ok(last.includes('req_diagnostic123'));
+    const entry = JSON.parse(logs.at(-1).slice('[realtime-interview] '.length));
+    assert.equal(entry.event, 'failure');
+    assert.equal(entry.stage, 'provider_create');
+    assert.equal(entry.attemptId, result.body.attemptId);
+    assert.equal(entry.upstreamStatus, status);
+    assert.equal(entry.code, expectedCode);
+    assert.equal(entry.providerRequestId, 'req_diagnostic123');
+    assert.doesNotMatch(logs.at(-1), /secret|candidate words/);
   }
 });
 test('only typed application errors can expose local messages; arbitrary provider statuses cannot', () => {

@@ -1,0 +1,14 @@
+.workspace-module { max-width: 1000px; }
+.workspace-module > p { line-height: 1.7; margin-bottom: 20px; }
+.workspace-panel { background: var(--surface, #fff); color: var(--text, inherit); border: 1px solid var(--border, #d9dce3); border-radius: 16px; padding: 24px; margin: 20px 0; overflow-wrap: anywhere; }
+.workspace-panel label { display: block; font-weight: 600; margin-bottom: 18px; }
+.workspace-panel textarea,.workspace-panel input:not([type=checkbox]) { display: block; width: 100%; padding: 12px; margin-top: 8px; border: 1px solid var(--border, #bfc3cc); border-radius: 8px; background: var(--surface, #fff); color: inherit; font: inherit; }
+.workspace-panel p,.workspace-panel li { line-height: 1.7; margin: 10px 0; }
+.workspace-panel details { padding: 15px 0; border-top: 1px solid var(--border, #ddd); }
+.workspace-panel summary { cursor: pointer; font-weight: 600; }
+.workspace-panel button:not(.btn) { padding: 8px 12px; cursor: pointer; }
+.workspace-panel .step-check { display: flex; gap: 12px; align-items: center; }
+.workspace-panel input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; }
+.workspace-metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.workspace-module progress { width: 100%; height: 18px; accent-color: var(--primary); }
+@media (max-width: 650px) { .workspace-metrics { grid-template-columns: 1fr; gap: 0; } .workspace-panel { padding: 18px; } }

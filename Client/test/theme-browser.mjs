@@ -62,22 +62,42 @@ try {
   let signedIn = true
   const failures = []
   const contrastFailures = []
+  const requestedPaths = new Set()
+  const savedActivity = [{ _id: 'saved-1', kind: 'cv', createdAt: '2026-11-20T10:00:00Z' }]
+  const workspaceResponses = {
+    '/api/workspace': { workspace: null },
+    '/api/workspace/analytics': { saved: { career: 0, cv: 1, interview: 0 }, learning: { total: 5, completed: 2 }, profileComplete: true },
+    '/api/workspace/results': { results: savedActivity },
+    '/api/opportunities': { vacancies: [] },
+    '/api/applications': { applications: [] },
+    '/api/applications/external/list': { opportunities: [] },
+    '/api/cvs': { cvs: [] },
+    '/api/jobs': { jobs: [], options: {}, mode: 'demo', hasMore: false, total: 0 },
+    '/api/jobs/saved': { jobIds: [] },
+  }
   handlers.add(message => {
     if (message.method === 'Runtime.exceptionThrown') failures.push(message.params.exceptionDetails.exception?.description || message.params.exceptionDetails.text)
     if (message.method !== 'Fetch.requestPaused') return
     const request = message.params
     const path = new URL(request.request.url).pathname
-    const data = path === '/api/auth/me' && signedIn ? { user: { id: '507f1f77bcf86cd799439011', name: 'Demo Student', email: 'demo@example.com' } } : { message: 'Not signed in' }
-    command('Fetch.fulfillRequest', { requestId: request.requestId, responseCode: signedIn ? 200 : 401, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(data)).toString('base64') }).catch(e => failures.push(String(e)))
+    requestedPaths.add(path)
+    const data = path === '/api/auth/me' && signedIn ? { user: { id: '507f1f77bcf86cd799439011', name: 'Demo Student', email: 'demo@example.com' } } : workspaceResponses[path] || { message: 'Not signed in' }
+    command('Fetch.fulfillRequest', { requestId: request.requestId, responseCode: signedIn ? 200 : 401, responseHeaders: [{ name: 'Content-Type', value: 'application/json' }], body: Buffer.from(JSON.stringify(data)).toString('base64') }).catch(error => {
+      // React StrictMode aborts the first mount's requests before CDP may fulfill them.
+      if (error.message !== '{"code":-32602,"message":"Invalid InterceptionId."}') failures.push(String(error))
+    })
   })
   await command('Fetch.enable', { patterns: [{ urlPattern: '*/api/*', requestStage: 'Request' }] })
   const pages = [
     ['home', '/', '.hero'], ['login', '/login', '.auth-form'], ['register', '/register', '.auth-form'],
     ['dashboard', '/dashboard', '.welcome-banner'], ['career', '/dashboard/career-coach', '.career-chat'],
     ['cv', '/dashboard/cv-coach', '.cv-form'], ['interview', '/dashboard/interview-coach', '#interview-job'],
-    ['roadmap', '/dashboard/learning-roadmap', '.coming-soon'], ['analytics', '/dashboard/career-analytics', '.coming-soon'],
+    ['roadmap', '/dashboard/learning-roadmap', '.roadmap-empty'], ['analytics', '/dashboard/career-analytics', '.activity-chart'],
+    ['profile', '/dashboard/profile', '.workspace-module'], ['jobs', '/dashboard/job-search', '.jobs-page'],
+    ['hosted', '/dashboard/hosted-jobs', '.applications-page'], ['applications', '/dashboard/my-applications', '.applications-page'],
   ]
-  for (const theme of ['light', 'dark']) for (const width of [1440, 390]) {
+  const widths = [1440, 1024, 768, 390]
+  for (const theme of ['light', 'dark']) for (const width of widths) {
     await command('Emulation.setDeviceMetricsOverride', { width, height: 1000, deviceScaleFactor: 1, mobile: width < 500 })
     for (const [name, path, selector] of pages) {
       signedIn = !['login', 'register', 'home'].includes(name)
@@ -94,7 +114,21 @@ try {
       assert.ok(colours.font.includes('Segoe UI'), `${name}: typography changed to ${colours.font}`)
       const fonts = await evaluate(`['body', 'h1', 'p', 'button'].map(selector => { const node = document.querySelector(selector); return node ? [selector, getComputedStyle(node).fontFamily] : null; }).filter(Boolean)`)
       for (const [element, font] of fonts) assert.ok(font.includes('Segoe UI'), `${name}/${element}: typography changed to ${font}`)
-      assert.equal(colours.background, theme === 'dark' ? 'rgb(11, 23, 54)' : 'rgb(248, 250, 252)')
+      assert.equal(colours.background, theme === 'dark' ? 'rgb(11, 21, 51)' : 'rgb(248, 250, 252)')
+      if (name === 'dashboard') {
+        await until("document.querySelector('.overview-panel progress')?.value === 2 && document.querySelector('.overview-activity')?.textContent.includes('AI CV Coach feedback saved')")
+        assert.equal(await evaluate("document.body.textContent.includes('DEVELOPMENT TEST MODE')"), false)
+        if (width <= 840) {
+          await evaluate("document.querySelector('[aria-label=\"Open sidebar\"]').click()")
+          await until("document.activeElement?.getAttribute('aria-label') === 'Close sidebar'")
+          await evaluate("window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))")
+          await until("document.activeElement?.getAttribute('aria-label') === 'Open sidebar'")
+        } else {
+          await evaluate("document.querySelector('[aria-label=\"Collapse sidebar\"]').click()")
+          await until("Boolean(document.querySelector('.sidebar-collapsed'))")
+          await evaluate("document.querySelector('[aria-label=\"Expand sidebar\"]').click()")
+        }
+      }
       const unreadable = await evaluate(`(() => {
         const rgb = value => (value.match(/[\\d.]+/g) || []).map(Number);
         const blend = (a, b) => a.slice(0, 3).map((c, i) => c * (a[3] ?? 1) + b[i] * (1 - (a[3] ?? 1)));
@@ -117,9 +151,9 @@ try {
       console.log(`PASS ${theme} / ${width}px / ${name}`)
     }
   }
-  assert.deepEqual(failures, [])
-  assert.deepEqual(contrastFailures, [], 'Rendered text must meet WCAG AA')
-  console.log('PASS all 36 theme/page/viewport checks. Screenshots: ' + artifacts)
+  assert.equal(requestedPaths.has('/api/ai/dev-test-mode'), false)
+  assert.deepEqual({ failures, contrastFailures }, { failures: [], contrastFailures: [] }, 'Pages must render without runtime errors and tested text must meet WCAG AA')
+  console.log(`PASS all ${pages.length * widths.length * 2} theme/page/viewport checks. Screenshots: ${artifacts}`)
 } finally {
   if (socket?.readyState === WebSocket.OPEN) await command('Browser.close', {}, null).catch(() => {})
   socket?.close(); browser.kill()

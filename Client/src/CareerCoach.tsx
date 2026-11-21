@@ -1,3 +1,5 @@
+import CareerMessageContent from './CareerMessageContent'
+import { SavedFeedback } from './Workspace'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { FormEvent, KeyboardEvent } from 'react'
 import axios from 'axios'
@@ -58,6 +60,16 @@ export default function CareerCoach() {
     const region = transcript.current
     if (region) region.scrollTop = region.scrollHeight
   }, [messages, pending])
+
+  async function loadSavedProfile() {
+    try {
+      const { data } = await api.get('/workspace')
+      const profile = data.workspace?.profile
+      if (!profile?.education || !profile?.goals) { setError('Save your education and goals in Your profile first.'); return }
+      setDraft(('Help me plan a realistic career direction using my saved profile. ' + Object.entries(profile).filter(([key]) => !key.startsWith('_')).map(([key, value]) => key + ': ' + String(value)).join('; ')).slice(0, 2000))
+      composer.current?.focus()
+    } catch (e) { setError(errorMessage(e)) }
+  }
 
   function chooseStarter(message: string) {
     setDraft(message)
@@ -153,7 +165,7 @@ export default function CareerCoach() {
           </div>}
           {messages.map((message, index) => <div className={`career-message ${message.role}`} key={index}>
             <span className="career-message-avatar" aria-hidden="true">{message.role === 'assistant' ? <Compass size={17}/> : user?.name.charAt(0).toUpperCase() || 'Y'}</span>
-            <div className="career-message-content"><span className="career-message-name">{message.role === 'assistant' ? 'Career Coach · AI-generated' : 'You'}</span><p>{message.content}</p></div>
+            <div className="career-message-content"><span className="career-message-name">{message.role === 'assistant' ? 'Career Coach · AI-generated' : 'You'}</span><CareerMessageContent role={message.role} content={message.content}/></div>
           </div>)}
           {busy && <><div className="career-message user"><span className="career-message-avatar" aria-hidden="true">{user?.name.charAt(0).toUpperCase() || 'Y'}</span><div className="career-message-content"><span className="career-message-name">You</span><p>{pending}</p></div></div><div className="career-thinking" role="status"><Compass size={18}/><LoaderCircle size={15} className="spin"/>Your coach is thinking...</div></>}
         </div>
@@ -168,9 +180,10 @@ export default function CareerCoach() {
         </div>
       </section>
       <aside className="career-chat-aside" aria-label="Coaching tips">
-        <div className="career-tip-card"><span className="module-icon green"><Leaf size={23}/></span><span className="eyebrow">ONE STEP AT A TIME</span><h2>Small questions.<br/>Fresh possibilities.</h2><p>Your next move does not need to be a big leap. We can work through it together.</p><ul><li>Explore careers that interest you</li><li>Recognise your transferable skills</li><li>Find practical ways to get started</li></ul></div>
+        <button type="button" className="btn" onClick={() => void loadSavedProfile()} disabled={busy}>Use saved profile</button><div className="career-tip-card"><span className="module-icon green"><Leaf size={23}/></span><span className="eyebrow">ONE STEP AT A TIME</span><h2>Small questions.<br/>Fresh possibilities.</h2><p>Your next move does not need to be a big leap. We can work through it together.</p><ul><li>Explore careers that interest you</li><li>Recognise your transferable skills</li><li>Find practical ways to get started</li></ul></div>
         <div className="career-privacy-card"><ShieldCheck size={20}/><div><h3>Your conversation, with care.</h3><p>Your message and recent conversation are shared with OpenAI for guidance. Avoid ID numbers, contact details and sensitive information.</p><p>This chat is kept only on this page. Leaving or refreshing clears it. Usage limits apply to each request.</p></div></div>
       </aside>
     </div>
+    <SavedFeedback kind="career" result={lastReply ? { reply: lastReply } : undefined}/>
   </div>
 }

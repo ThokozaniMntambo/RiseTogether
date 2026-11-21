@@ -1,27 +1,48 @@
-/* Component colours follow palette.css in both themes. Layout remains shared. */
-.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:8px 11px;border:1px solid var(--control-border);border-radius:7px;background:transparent;color:var(--text);font:inherit;font-size:12px;white-space:nowrap}
-.theme-toggle:hover{background:var(--soft)}
-.workspace-actions{display:flex;align-items:center;gap:18px}
-.auth-theme-row{display:flex;justify-content:flex-end;margin-bottom:12px}
-.nav>.theme-toggle{margin-left:auto}
-:root[data-theme="dark"]{background:var(--bg);color:var(--text);color-scheme:dark}
-/* Secondary copy on tinted surfaces needs a stronger foreground than slate 500. */
-:is(.purpose-strip,.how-section,.auth-story,.sidebar-tip,.development-note,.career-tip-card,.cv-guide,.cv-disclosure,.cv-rewrite>div,.voice-mode,.interview-discard) :is(p,li,small){color:var(--text-on-soft)}
-.career-chat-tag,.cv-ai-tag{background:var(--soft);color:var(--link);border-color:var(--border)}
-.career-message.user .career-message-avatar{color:var(--link)}
-.voice-control:not(.live-end){color:var(--link)}
-.banner-sprout{color:var(--accent)}
-.sidebar-tip>svg,.cv-note>svg,.story-check>svg,.interview-score-value strong{color:var(--link)}
-.cv-summary{border-left-color:var(--primary)}
-:is(input,textarea)::placeholder{color:var(--text-secondary);opacity:1}
-:is(input[type=radio],input[type=checkbox],progress){accent-color:var(--primary)}
-:is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-button:disabled{opacity:1;cursor:not-allowed}
-.btn:disabled{background:var(--raised);border-color:var(--control-border);color:var(--text-on-soft);transform:none}
-.voice-control:disabled,.career-starters button:disabled{background:var(--raised);border-color:var(--border);color:var(--text-secondary)}
-:disabled:is(input,textarea,select){background:var(--raised);color:var(--text-secondary);cursor:not-allowed}
-::selection{background:var(--soft-hover);color:var(--text)}
-.success{color:var(--success-text);background:var(--success-bg)}
-.warning{color:var(--warning-text);background:var(--warning-bg)}
-@media(max-width:760px){.workspace-actions{gap:10px}.nav{gap:12px}.theme-toggle{padding-inline:9px}.nav>.theme-toggle{margin-left:auto}}
-@media(max-width:430px){.nav>.theme-toggle span,.workspace-actions .theme-toggle span{display:none}}
+/* Shared styles loaded after route styles. */
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-width: 44px; min-height: 44px; padding: 8px 11px; border: 1px solid var(--control-border); border-radius: 10px; color: var(--text); font-size: .875rem; white-space: nowrap; }
+.theme-toggle:hover { background: var(--soft); }
+.auth-theme-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+:root[data-theme="dark"] { color-scheme: dark; }
+:is(.how-section, .career-tip-card, .cv-guide, .cv-disclosure, .cv-rewrite > div, .voice-mode, .interview-discard) :is(p, li, small) { color: var(--text-on-soft); }
+.career-chat-tag, .cv-ai-tag { background: var(--soft); color: var(--link); border-color: var(--border); font-size: .8125rem; }
+.voice-control:not(.live-end) { color: var(--link); }
+.cv-note > svg, .interview-score-value strong { color: var(--link); }
+.cv-summary { border-left-color: var(--primary); }
+:is(input, textarea)::placeholder { color: var(--text-secondary); opacity: 1; }
+:is(input[type="radio"], input[type="checkbox"], progress) { accent-color: var(--indicator); }
+.btn:disabled { background: var(--raised); border-color: var(--control-border); color: var(--text-on-soft); opacity: 1; }
+.voice-control:disabled, .career-starters button:disabled { background: var(--raised); border-color: var(--border); color: var(--text-secondary); }
+:disabled:is(input, textarea, select) { background: var(--raised); color: var(--text-secondary); cursor: not-allowed; }
+::selection { background: var(--soft-hover); color: var(--text); }
+.success { color: var(--success-text); background: var(--success-bg); }
+.warning { color: var(--warning-text); background: var(--warning-bg); }
+
+:is(.job-card, .job-dialog, .jobs-filters, .application-panel, .workspace-panel, .roadmap-card) {
+  border-radius: var(--panel-radius);
+  box-shadow: var(--panel-shadow);
+}
+:is(.job-card, .application-panel) h2 { letter-spacing: -.025em; }
+:is(.job-meta, .job-skills li, .job-secondary, .application-muted, .application-badge, .roadmap-muted, .roadmap-status) { font-size: .875rem; }
+:is(.application-panel, .workspace-panel) :is(p, li),
+:is(.application-form, .jobs-filters) label { font-size: .9375rem; }
+:is(.jobs-filters, .application-form, .workspace-panel) :is(input:not([type="checkbox"], [type="file"]), select, textarea) {
+  font-size: 1rem;
+  background: var(--bg);
+  border-color: var(--control-border);
+  border-radius: 10px;
+}
+.workspace-module > a, .application-links a { color: var(--link); text-underline-offset: 4px; text-decoration: underline; font-weight: 650; }
+.workspace-metrics > .workspace-panel { border-top: 3px solid var(--indicator); }
+.workspace-metrics h2 { color: var(--link); font-variant-numeric: tabular-nums; }
+.workspace-panel details button:not(.btn) { border: 1px solid var(--control-border); border-radius: 8px; color: var(--link); min-height: 44px; }
+.workspace-panel [role="status"]:empty { display: none; }
+.roadmap-card .roadmap-icon { border-radius: 12px; }
+.roadmap-dashboard .roadmap-week { min-height: 44px; }
+.roadmap-milestone-body { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: var(--bg); }
+.roadmap-milestone-body .step-check { min-height: 36px; font-size: .9375rem; }
+.roadmap-card :is(p, .roadmap-week-detail > strong, .roadmap-skill small), .roadmap-filters button { font-size: .8125rem; }
+.roadmap-filters button { min-height: 44px; }
+.application-panel ul, .job-dialog ul:not(.job-skills) { list-style-type: disc; padding-left: 20px; }
+@media (max-width: 430px) {
+  .nav > .theme-toggle span, .workspace-actions .theme-toggle span { display: none; }
+}

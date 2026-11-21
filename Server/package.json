@@ -6,6 +6,7 @@
   "scripts": {
     "test": "node --test",
     "realtime:diagnose": "node scripts/diagnoseRealtime.js",
+    "realtime:authorize-demo": "node scripts/authorizeVoiceDemo.js",
     "start": "node Server.js",
     "dev": "node --watch Server.js"
   },
@@ -15,6 +16,7 @@
   "type": "commonjs",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "busboy": "1.6.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
     "dotenv": "^18.0.9",
@@ -25,6 +27,9 @@
     "jsonwebtoken": "^9.0.3",
     "mongoose": "^9.11.4",
     "openai": "^7.45.1",
-    "ws": "^8.22.1"
+    "pdfjs-dist": "6.5.438",
+    "saxes": "6.0.0",
+    "ws": "^8.22.1",
+    "yauzl": "3.4.0"
   }
 }

@@ -3,6 +3,7 @@ const auth = require('../middleware/auth');
 const coach = require('../services/cvCoach');
 const aiUsage = require('../services/aiUsage');
 const coachError = require('../services/coachError');
+const { normalizeDocumentText } = require('../services/cvUploadPolicy');
 const router = express.Router();
 router.use(auth);
 router.use((_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
@@ -12,14 +13,19 @@ function validate(req, res, next) {
   if (!data || typeof data !== 'object' || Array.isArray(data) || Object.keys(data).some(key => !['cv', 'jobDescription'].includes(key))) {
     return res.status(422).json({ message: 'Send only CV text and an optional job description.' });
   }
-  if (typeof data.cv !== 'string' || data.cv.trim().length < 100 || data.cv.length > 18000) {
+  const cv = typeof data.cv === 'string' ? normalizeDocumentText(data.cv) : '';
+  if (cv.length < 100 || data.cv.length > 18000 || cv.length > 18000) {
     return res.status(422).json({ message: 'Paste your CV using 100 to 18,000 characters.' });
   }
   const jobDescription = data.jobDescription === undefined ? '' : data.jobDescription;
   if (typeof jobDescription !== 'string' || jobDescription.length > 8000) {
     return res.status(422).json({ message: 'The optional job description must be text with at most 8,000 characters.' });
   }
-  req.cvInput = { cv: data.cv.trim(), jobDescription: jobDescription.trim() };
+  const normalizedJob = normalizeDocumentText(jobDescription);
+  if (normalizedJob.length > 8000) {
+    return res.status(422).json({ message: 'The optional job description must be text with at most 8,000 characters.' });
+  }
+  req.cvInput = { cv, jobDescription: normalizedJob };
   next();
 }
 

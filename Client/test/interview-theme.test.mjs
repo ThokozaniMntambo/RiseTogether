@@ -7,9 +7,9 @@ const css = readFileSync(new URL('../src/InterviewCoach.css', import.meta.url), 
 const globalCss = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8')
 function declaration(source, selector, property) {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  const body = source.match(new RegExp(`(?:^|})\\s*${escaped}\\{([^}]*)\\}`))?.[1]
+  const body = source.match(new RegExp(`(?:^|[};])\\s*${escaped}\\s*\\{([^}]*)\\}`))?.[1]
   assert.ok(body, `Missing rule: ${selector}`)
-  const value = body.match(new RegExp(`(?:^|;)${property}:([^;]+)`))?.[1]
+  const value = body.match(new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`))?.[1]?.trim()
   assert.ok(value, `Missing ${property} in ${selector}`)
   return value
 }

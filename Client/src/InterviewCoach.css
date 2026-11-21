@@ -11,3 +11,34 @@
 [data-theme="dark"] .interview-page :is(h2,h3)[tabindex]:focus-visible{outline-color:var(--highlight)}
 @media(max-width:1100px){.interview-feedback-grid{grid-template-columns:1fr}.interview-feedback-grid .interview-panel{margin-top:0}.interview-feedback-grid{margin-top:20px}}
 @media(max-width:760px){.interview-panel{padding:20px}.interview-panel .interview-question{font-size:23px}.interview-answer-footer{align-items:stretch;flex-direction:column}.interview-score{align-items:flex-start;flex-direction:column;gap:20px}.interview-score-value{text-align:left}.interview-toolbar{align-items:flex-start}.interview-toolbar>span{overflow-wrap:anywhere;min-width:0}}
+
+.interview-panel { border-radius: var(--panel-radius); box-shadow: var(--panel-shadow); }
+.interview-setup-layout { display: grid; grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr); align-items: start; gap: 18px; margin-top: 20px; }
+.interview-setup-layout .interview-setup { max-width: none; margin-top: 0; }
+.alex-studio {
+  --alex-accent: #93c5fd;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 10px;
+  padding: clamp(24px, 4vw, 45px) 20px;
+  border-radius: var(--panel-radius);
+  background-color: var(--deep-navy);
+  background-image: radial-gradient(ellipse at 50% 0%, #2455aa9c, transparent 76%);
+  color: var(--banner-text);
+  text-align: center;
+}
+.alex-studio :is(h2, h3) { color: var(--banner-text); }
+.alex-studio :is(.eyebrow, small, p) { color: var(--banner-muted); }
+.alex-studio .live-status { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 30px; border: 1px solid #7ba9ed66; color: var(--alex-accent); font-size: .875rem; font-weight: 650; }
+.alex-studio .live-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+.alex-emblem { display: grid; place-items: center; width: 82px; height: 82px; border: 1px solid #91bfff80; border-radius: 50%; margin: 5px 0 9px; color: var(--alex-accent); background: #204780; box-shadow: 0 0 0 9px #9dc1ff1c; }
+.alex-preview p { max-width: 32ch; font-size: .9375rem; }
+.alex-preview .live-status { margin-top: 5px; }
+.interview-panel :is(input:not([type="radio"], [type="checkbox"]), select, textarea) { font-size: 1rem; }
+.interview-panel label, .interview-panel legend { font-size: .9375rem; }
+.interview-note, .interview-privacy p { font-size: .875rem; }
+@media (max-width: 1050px) {
+  .interview-setup-layout { grid-template-columns: minmax(0, 1fr); }
+  .alex-preview { padding-block: 22px; }
+}

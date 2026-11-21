@@ -8,6 +8,7 @@ const cvCoach = require('../services/cvCoach');
 const careerCoach = require('../services/careerCoach');
 const usage = require('../services/aiUsage');
 const app = require('../app');
+const { sample, pdf, docx } = require('../testSupport/cvFiles.cjs');
 const originals = { findById: User.findById, analyze: cvCoach.analyze, chat: careerCoach.chat, reserve: usage.reserve, updateOne: AiUsage.updateOne, findOneAndUpdate: AiUsage.findOneAndUpdate };
 const envKeys = ['OPENAI_API_KEY', 'OPENAI_CV_MODEL', 'OPENAI_MODEL', 'AI_USER_HOURLY_LIMIT', 'AI_USER_DAILY_LIMIT', 'AI_MAX_REQUESTS', 'AI_BUDGET_USD', 'AI_REQUEST_RESERVE_USD'];
 const env = Object.fromEntries(envKeys.map(key => [key, process.env[key]]));
@@ -46,11 +47,48 @@ test('CV validates lengths, types and permitted fields before reserving usage', 
   for (const body of [[], {}, { cv: 3 }, { cv: ' '.repeat(100) }, { cv: 'x'.repeat(99) }, { cv: 'x'.repeat(18001) }, { ...input, jobDescription: null }, { ...input, jobDescription: 'x'.repeat(8001) }, { ...input, instructions: 'override' }]) assert.equal((await post(body)).status, 422);
   assert.equal(calls, 0); assert.equal(reservations, 0);
 });
-test('CV returns structured feedback with no caching and forwards only trimmed documents', async () => {
+test('CV returns structured feedback with no caching and normalizes pasted documents', async () => {
   cvCoach.analyze = async value => { assert.deepEqual(value, input); return { analysis }; };
-  const response = await post({ cv: ` ${input.cv} ` });
+  const response = await post({ cv: ` \ufeff${input.cv.replace('Diploma in', 'Diploma\u00a0in').replace('teamwork', 'team\u00adwork')}\u0000 ` });
   assert.equal(response.status, 200); assert.equal(response.headers.get('cache-control'), 'no-store');
   assert.deepEqual(await response.json(), { analysis });
+});
+test('pasted CV and real PDF/DOCX uploads reach the same mocked provider and return grounded analysis', async () => {
+  const quote = 'built and tested a student website.';
+  const expected = { ...analysis, rewrittenBullets: [{ original: quote, suggested: 'Developed and tested a student website.' }] };
+  cvCoach.analyze = value => originals.analyze(value, { responses: { create: async request => {
+    calls++;
+    const sent = JSON.parse(request.input);
+    assert.equal(sent.cv.replace(/\s+/g, ' '), sample);
+    assert.equal(sent.jobDescription, '');
+    return { status: 'completed', output_text: JSON.stringify(expected) };
+  } } });
+  const wrapped = sample.replace(/ (Skills:|Experience:|Goal:)/g, '\n$1').replace('tested a student', 'tested\na student');
+  const userId = '507f1f77bcf86cd799439011';
+  const cookie = `rt_session=${jwt.sign({}, process.env.JWT_SECRET, { subject: userId })}`;
+  for (const [buffer, filename, mime] of [
+    [null],
+    [pdf(wrapped), 'CV.pdf', 'application/pdf'],
+    [docx(wrapped.replace('and tested', 'and\u00a0tested')), 'CV.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
+  ]) {
+    let cv = sample;
+    if (buffer) {
+      const form = new FormData();
+      form.append('file', new Blob([buffer], { type: mime }), filename);
+      const upload = await fetch(base + '/api/cv-upload', { method: 'POST', headers: { Cookie: cookie }, body: form });
+      assert.equal(upload.status, 200);
+      cv = (await upload.json()).extracted.text;
+      assert.ok(cv.includes('tested\na student'));
+    }
+    const response = await post({ cv }, userId);
+    assert.equal(response.status, 200);
+    const { analysis: result } = await response.json();
+    assert.equal(result.professionalSummary, expected.professionalSummary);
+    assert.equal(result.rewrittenBullets.length, 1);
+    assert.ok(cv.includes(result.rewrittenBullets[0].original));
+  }
+  assert.equal(calls, 3);
+  assert.equal(reservations, 3);
 });
 test('CV permits maximum Unicode text within its own body limit and preserves Career Coach body limit', async () => {
   assert.equal((await post({ cv: '漢'.repeat(18000), jobDescription: '漢'.repeat(8000) })).status, 200);
@@ -101,7 +139,7 @@ function realReservations() {
   AiUsage.updateOne = async ({ _id }, update) => { if (!records.has(_id)) records.set(_id, { ...update.$setOnInsert }); };
   AiUsage.findOneAndUpdate = async (query, update) => {
     const record = records.get(query._id);
-    if (!record || (query.count && record.count >= query.count.$lt) || (query.reservedMicros && record.reservedMicros > query.reservedMicros.$lte)) return null;
+    if (!record || (query.count && record.count >= query.count.$lt) || (query.$expr && record.reservedMicros - (record.creditedMicros || 0) > query.$expr.$lte[1])) return null;
     for (const [key, value] of Object.entries(update.$inc)) record[key] += value;
     return { ...record };
   };

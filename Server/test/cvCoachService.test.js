@@ -32,15 +32,25 @@ test('CV schema rejects extra, missing, empty, oversized and incorrectly typed f
   assert.equal(matches(analysis), true);
   for (const value of [{}, { ...analysis, score: 90 }, { ...analysis, professionalSummary: '' }, { ...analysis, professionalSummary: 'x'.repeat(1201) }, { ...analysis, strengths: 'good' }, { ...analysis, nextSteps: [] }, { ...analysis, rewrittenBullets: [{ original: 'a' }] }]) assert.equal(matches(value), false);
 });
-test('CV incomplete, refused, malformed and ungrounded responses fail without retry', async () => {
+test('CV incomplete, refused and malformed responses fail without retry', async () => {
   for (const response of [
     { status: 'incomplete', output_text: JSON.stringify(analysis) },
     { status: 'completed', output_text: 'invalid json' },
     { status: 'completed', output_text: '{}' },
-    { status: 'completed', output_text: JSON.stringify({ ...analysis, rewrittenBullets: [{ original: 'Invented employment', suggested: 'CEO' }] }) },
   ]) await assert.rejects(analyze(input, client(response)));
   await assert.rejects(analyze(input, client({ output: [{ type: 'message', content: [{ type: 'refusal' }] }] })), { code: 'AI_REFUSAL' });
   let calls = 0;
   await assert.rejects(analyze(input, { responses: { create: async () => { calls++; throw new Error('offline'); } } }));
   assert.equal(calls, 1);
+});
+
+test('CV quotes the actual wrapped source and keeps valid feedback when an optional rewrite cannot be grounded', async () => {
+  const cv = 'Built a\nwebsite.';
+  const response = { ...analysis, rewrittenBullets: [
+    ...analysis.rewrittenBullets,
+    { original: 'Invented employment', suggested: 'CEO' },
+  ] };
+  assert.equal(cv.includes(analysis.rewrittenBullets[0].original), false, 'old exact check rejected the formatted quote');
+  const result = await analyze({ cv, jobDescription: '' }, client({ status: 'completed', output_text: JSON.stringify(response) }));
+  assert.deepEqual(result.analysis, { ...analysis, rewrittenBullets: [{ ...analysis.rewrittenBullets[0], original: cv }] });
 });

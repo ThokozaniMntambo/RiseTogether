@@ -11,6 +11,9 @@ const executable = candidates.find(path => path && existsSync(path))
 if (!executable) throw new Error('Set CHROME_PATH to an installed Chrome/Chromium browser.')
 const artifacts = resolvePath('node_modules/.tmp/interview-ui')
 mkdirSync(artifacts, { recursive: true })
+const startVite = process.argv.includes('--start-vite')
+const baseUrl = startVite ? 'http://127.0.0.1:5184' : process.env.INTERVIEW_UI_URL || 'http://127.0.0.1:5173'
+const vite = startVite ? spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5184', '--strictPort'], { windowsHide: true, stdio: 'ignore' }) : null
 const browser = spawn(executable, ['--headless=new', '--disable-gpu', '--no-first-run', '--no-default-browser-check', '--disable-background-networking', '--disable-sync', '--disable-extensions', '--remote-debugging-port=0', `--user-data-dir=${resolvePath(`node_modules/.tmp/interview-browser-${process.pid}`)}`, 'about:blank'], { windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] })
 let socket
 const pending = new Map(), handlers = new Set()
@@ -46,9 +49,10 @@ const fill = (id, value) => evaluate(`(() => { const input = document.getElement
 
 const questions = ['Why does this role interest you?', 'Describe a project you completed.', 'How do you solve a difficult problem?', 'How do you handle feedback?', 'What would you learn in your first month?']
 const evaluation = { overallScore: 70, answers: questions.map((_, index) => ({ questionNumber: index + 1, score: 70, feedback: 'Use a specific example and explain the outcome.' })), strengths: ['Relevant examples'], improvements: ['Explain outcomes'], recommendations: ['Practise a structured answer.'] }
-let questionCalls = 0, evaluationCalls = 0, denyEvaluation = false
+let questionCalls = 0, evaluationCalls = 0, denyEvaluation = false, denyVoice = false
 const failures = []
 try {
+  if (startVite) for (let attempt = 0; attempt < 100; attempt++) { try { if ((await fetch(baseUrl)).ok) break } catch {} if (attempt === 99) throw new Error('Vite did not start'); await new Promise(resolve => setTimeout(resolve, 100)) }
   const endpoint = await new Promise((resolve, reject) => {
     let output = ''
     const timer = setTimeout(() => reject(new Error('Headless browser did not start.')), 10000)
@@ -73,10 +77,16 @@ try {
     let status = 200, data
     if (path === '/api/auth/me') data = { user: { id: '507f1f77bcf86cd799439011', name: 'Demo Student', email: 'demo@example.com' } }
     else if (path.endsWith('/interview-coach/questions')) { questionCalls++; data = { questions, interviewToken: 'mock-signed-token' } }
-    else if (path.endsWith('/realtime/sessions')) data = { id: 'browser-mock', sdp: 'v=0 mock', expiresAt: Date.now() + 600000 }
+    else if (path.endsWith('/realtime/configuration')) data = { configurationReady: true, allowedDurations: [300, 600], blockers: [], verification: 'Mocked test configuration only; provider credentials and live audio are not verified.' }
+    else if (path.endsWith('/realtime/sessions')) {
+      const seconds = JSON.parse(request.request.postData).durationSeconds
+      assert.ok([300, 600].includes(seconds))
+      if (denyVoice) { status = 502; data = { code: 'VOICE_PROVIDER_AUTHENTICATION', message: 'Live voice provider credentials are invalid. Contact the administrator or use Text Mode.' } }
+      else data = { id: 'browser-mock', sdp: 'v=0 mock', serverNow: Date.now(), startedAt: Date.now(), durationSeconds: seconds, expiresAt: Date.now() + seconds * 1000 }
+    }
     else if (path.endsWith('/heartbeat')) data = { ended: false }
     else if (path.endsWith('/end')) data = { ended: true }
-    else if (path.endsWith('/feedback')) data = { evaluation: null, incomplete: true, transcript: [], message: 'Not enough evidence to score.' }
+    else if (path.endsWith('/feedback')) data = { evaluation: { overallScore: 75, communicationClarity: 75, answerRelevance: 75, competency: 75, evidenceSummary: 'Mocked feedback based on the available project answer.', strengths: ['Clear example'], improvements: ['Explain the outcome'], recommendations: ['Practise another project example'] }, incomplete: false, transcript: [{ id: 'answer', role: 'candidate', text: 'I tested a student website and improved search with user feedback.' }] }
     else if (path.endsWith('/interview-coach/evaluate')) {
       evaluationCalls++
       const body = JSON.parse(request.request.postData)
@@ -88,6 +98,7 @@ try {
   await command('Fetch.enable', { patterns: [{ urlPattern: '*/api/*', requestStage: 'Request' }] })
   await command('Page.addScriptToEvaluateOnNewDocument', { source: `
     window.__audio = { starts: 0, stopped: 0, spoken: 0 };
+    window.__clockOffset = 0; const realNow = Date.now.bind(Date); Date.now = () => realNow() + window.__clockOffset;
     const unsupported = new URL(location.href).searchParams.has('unsupported');
     Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => {
       window.__audio.starts++;
@@ -107,16 +118,19 @@ try {
     Object.defineProperty(window, 'RTCPeerConnection', { value: unsupported ? undefined : Peer });
   ` })
 
-  for (const scenario of [{ theme: 'light', mode: 'text' }, { theme: 'dark', mode: 'text', quota: true }, { theme: 'dark', mode: 'voice' }, { theme: 'light', mode: 'unsupported' }]) {
+  for (const scenario of [{ theme: 'light', mode: 'text' }, { theme: 'dark', mode: 'text', quota: true }, { theme: 'dark', mode: 'voice' }, { theme: 'light', mode: 'unsupported' }, { theme: 'light', mode: 'voice-failure' }]) {
+    denyVoice = scenario.mode === 'voice-failure'
     await command('Emulation.setDeviceMetricsOverride', { width: scenario.theme === 'dark' ? 390 : 1280, height: 950, deviceScaleFactor: 1, mobile: scenario.theme === 'dark' })
-    await load('Page.navigate', { url: `http://127.0.0.1:5173/dashboard/interview-coach${scenario.mode === 'unsupported' ? '?unsupported' : ''}` })
+    await load('Page.navigate', { url: `${baseUrl}/dashboard/interview-coach${scenario.mode === 'unsupported' ? '?unsupported' : ''}` })
     await until(`Boolean(document.getElementById('interview-job'))`)
     await evaluate(`localStorage.setItem('risetogether-theme', '${scenario.theme}')`)
     await load('Page.reload')
     await until(`Boolean(document.getElementById('interview-job'))`)
     assert.equal(await evaluate(`document.documentElement.dataset.theme === 'dark'`), scenario.theme === 'dark')
+    assert.equal(await evaluate("document.querySelector('.alex-preview .live-status').textContent"), 'Ready to set up')
     await fill('interview-job', 'Junior developer'); await fill('interview-company', 'Example Company')
     if (scenario.mode !== 'text') await evaluate(`document.querySelectorAll('input[type=radio]')[1].click()`)
+    if (scenario.mode !== 'text') await until("document.body.innerText.includes('Configuration ready')")
     assert.equal(await evaluate('window.__audio.starts'), 0)
     await click('Start interview')
     if (scenario.mode !== 'text') {
@@ -125,15 +139,28 @@ try {
       assert.equal(await evaluate("/Start Recording|Stop Recording|Replay Question|Submit answer/.test(document.body.innerText)"), false)
       if (scenario.mode === 'unsupported') {
         await until("document.body.innerText.includes('cannot run a live audio interview')")
+        assert.equal(await evaluate("document.querySelector('.alex-live .live-status').textContent"), 'Connection unavailable')
         assert.equal(await evaluate('window.__audio.starts'), 0)
+      } else if (scenario.mode === 'voice-failure') {
+        await until("document.body.innerText.includes('provider credentials are invalid')")
+        assert.ok(await evaluate('window.__audio.stopped > 0'))
       } else {
         await until("document.body.innerText.includes('How are you feeling today?')")
         assert.equal(await evaluate('window.__audio.starts'), 1)
         assert.equal(await evaluate('window.__audio.spoken'), 1)
+        for (const [type, label] of [['input_audio_buffer.speech_started', 'Listening'], ['input_audio_buffer.speech_stopped', 'Processing your answer'], ['output_audio_buffer.started', 'Alex speaking']]) {
+          await evaluate(`window.__channel.onmessage({ data: ${JSON.stringify(JSON.stringify({ type }))} })`)
+          await until(`document.querySelector('.alex-live .live-status')?.textContent === ${JSON.stringify(label)}`)
+        }
         await click('Mute microphone'); await click('Unmute microphone')
         await click('Mute speaker'); await click('Unmute speaker')
+        await evaluate('window.__clockOffset = 61000')
+        await until("Number(document.querySelectorAll('.live-telemetry strong')[2].textContent.split(':')[0]) >= 1")
+        const activeScreenshot = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
+        writeFileSync(resolvePath(artifacts, 'voice-active-mobile.png'), Buffer.from(activeScreenshot.data, 'base64'))
         await click('End Interview')
-        await until("document.body.innerText.includes('Not enough evidence to score.')")
+        await until("document.body.innerText.includes('Your interview feedback')")
+        assert.equal(await evaluate("document.querySelector('.alex-live .live-status').textContent"), 'Session ended')
         assert.ok(await evaluate('window.__audio.stopped > 0 && window.__closed'))
       }
       const screenshot = await command('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false })
@@ -170,5 +197,5 @@ try {
   console.log(`PASS: text interviews and live voice UI (mock audio). Screenshots: ${artifacts}`)
 } finally {
   if (socket?.readyState === WebSocket.OPEN) await command('Browser.close', {}, null).catch(() => {})
-  socket?.close(); browser.kill()
+  socket?.close(); browser.kill(); vite?.kill()
 }

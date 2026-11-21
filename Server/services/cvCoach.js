@@ -1,5 +1,6 @@
 const OpenAI = require('openai');
 const { matches: matchesSchema, responseText } = require('./careerCoach');
+const { normalizeDocumentText } = require('./cvUploadPolicy');
 
 const text = { type: 'string', minLength: 1, maxLength: 1200 };
 const list = { type: 'array', minItems: 0, maxItems: 6, items: text };
@@ -16,6 +17,13 @@ const schema = object({
 });
 const model = () => process.env.OPENAI_CV_MODEL?.trim() || 'gpt-4.1-mini';
 const matches = value => matchesSchema(value, schema);
+function sourceExcerpt(cv, quote) {
+  if (cv.includes(quote)) return quote;
+  const normalized = normalizeDocumentText(quote);
+  if (!normalized) return null;
+  const pattern = normalized.split(/\s+/u).map(part => part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+');
+  return cv.match(new RegExp(pattern, 'u'))?.[0] ?? null;
+}
 
 async function analyze(input, client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 45000, maxRetries: 0 })) {
   const response = await client.responses.create({
@@ -35,7 +43,13 @@ Keep each string brief and return only the requested structured JSON.`,
     text: { format: { type: 'json_schema', name: 'cv_feedback', strict: true, schema } },
   });
   const analysis = JSON.parse(responseText(response));
-  if (!matches(analysis) || analysis.rewrittenBullets.some(item => !input.cv.includes(item.original))) throw new Error('InvalidCoachResponse');
+  if (!matches(analysis)) throw new Error('InvalidCoachResponse');
+  // Layout can change the whitespace the model quotes. Return the actual source
+  // excerpt, and omit unverifiable optional rewrites without discarding the rest.
+  analysis.rewrittenBullets = analysis.rewrittenBullets.flatMap(item => {
+    const original = sourceExcerpt(input.cv, item.original);
+    return original && original.length <= text.maxLength ? [{ ...item, original }] : [];
+  });
   return { analysis };
 }
 

@@ -1,3 +1,25 @@
 .live-interview{text-align:center;max-width:900px;margin-inline:auto}.live-avatar{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;margin:28px auto 16px;font-size:42px;font-weight:700;color:var(--on-primary);background:var(--primary);box-shadow:0 0 0 12px var(--focus-halo)}.live-avatar.is-speaking{animation:live-glow 1.5s ease-in-out infinite}.live-interview h3 small{display:block;font-size:14px;font-weight:400;margin-top:5px}.live-wave{height:64px;display:flex;align-items:center;justify-content:center;gap:5px;margin:16px}.live-wave i{display:block;width:5px;height:12px;background:var(--indicator);border-radius:4px}.live-wave.is-active i{animation:live-wave .9s ease-in-out infinite alternate}.live-status{font-weight:700}.live-controls{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin:24px 0}.live-end{border-color:var(--error-text);color:var(--error-text)}.live-caption-toggle{display:flex!important;gap:8px;justify-content:center;align-items:center;margin:20px}.live-captions{max-height:320px;overflow-y:auto;text-align:left;padding:16px;border:1px solid var(--control-border);border-radius:12px}.live-captions p{white-space:pre-wrap;overflow-wrap:anywhere}.live-report{text-align:left;margin-top:24px}.live-report>.voice-control{margin-top:20px}.live-scores{display:flex;flex-wrap:wrap;gap:24px}.live-scores dd{margin:8px 0;font-weight:700}[data-theme="dark"] .live-avatar{background:var(--highlight);color:var(--bg)}[data-theme="dark"] .live-wave i{background:var(--highlight)}[data-theme="dark"] .live-end{color:var(--error-text);border-color:var(--error-text)}@keyframes live-wave{to{height:48px}}@keyframes live-glow{50%{box-shadow:0 0 0 20px var(--focus-halo)}}@media(prefers-reduced-motion:reduce){.live-avatar.is-speaking,.live-wave.is-active i{animation:none}.live-wave.is-active i:nth-child(odd){height:30px}}
 .live-caption-toggle{white-space:nowrap}.live-caption-toggle input[type=checkbox]{width:auto;min-height:0;margin:0;flex:0 0 auto}
 .live-time-warning{padding:12px;border-radius:8px;margin:16px 0}
+.live-interview .interview-progress{flex-wrap:wrap;gap:12px}.live-interview .interview-progress .live-end{min-height:44px}
+.live-telemetry{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}.live-telemetry>div{border:1px solid var(--border);border-radius:12px;padding:16px 10px;background:var(--raised);min-width:0;overflow-wrap:anywhere}.live-telemetry span{display:block;font-size:11px;color:var(--text-on-soft);margin-bottom:7px}.live-telemetry strong{display:block;font-size:15px;line-height:1.5;font-variant-numeric:tabular-nums}.live-interview .live-duration-progress{width:100%;accent-color:var(--indicator);height:8px}.voice-readiness{padding:18px;border:1px solid var(--border);border-radius:12px;background:var(--raised);margin:20px 0}.voice-readiness ul{padding-left:20px;font-size:13px;line-height:1.8}.live-controls button{min-height:44px}.live-controls button:focus-visible{outline:3px solid var(--focus);outline-offset:3px}@media(max-width:650px){.live-telemetry{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.live-controls{flex-direction:column;align-items:stretch}.live-controls button{justify-content:center}.live-telemetry strong{font-size:13px}.live-caption-toggle{white-space:normal}}
+
+.live-telemetry > div { background: var(--bg); }
+.live-telemetry span { font-size: .8125rem; }
+.live-telemetry strong { font-size: .9375rem; }
+.alex-live { margin: 22px 0; }
+.alex-live h3 { margin-top: 5px; }
+.alex-live .live-wave { height: 48px; margin: 0; gap: 4px; }
+.alex-live .live-wave i { background: var(--alex-accent); opacity: .8; }
+.alex-live[data-phase="Listening"] { --alex-accent: #8be5fc; }
+.alex-live[data-phase="Thinking"] { --alex-accent: #c2b2ff; }
+.alex-live[data-phase="Reconnecting"] { --alex-accent: #fbd88e; }
+.alex-live[data-phase="Unavailable"] { --alex-accent: #ffb7c4; }
+.alex-live[data-phase="Ended"] { --alex-accent: #bfcce7; }
+.alex-live[data-phase="Speaking"] .alex-emblem { animation: live-glow 1.5s ease-in-out infinite; }
+.alex-live[data-phase="Listening"] .live-wave i { animation-duration: 1.25s; transform: scaleY(.55); }
+.alex-live:is([data-phase="Connecting"], [data-phase="Thinking"], [data-phase="Reconnecting"]) .live-wave i:nth-child(3n) { animation: live-wave .8s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce) {
+  .alex-live :is(.alex-emblem, .live-wave i) { animation: none !important; }
+  .alex-live:is([data-phase="Listening"], [data-phase="Speaking"], [data-phase="Thinking"]) .live-wave i:nth-child(odd) { height: 26px; }
+}

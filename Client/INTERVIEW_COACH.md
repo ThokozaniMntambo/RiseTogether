@@ -1,13 +1,16 @@
 # AI Interview Coach
 
+For Phase 4 voice durations, UI, verification boundaries and activation steps, see [VOICE_FINALIZATION.md](../VOICE_FINALIZATION.md).
+
+
 Voice Mode has been replaced with live WebRTC speech-to-speech. See [the current implementation and rollout guide](../REALTIME_INTERVIEW.md). The text interview documentation below describes the unchanged five-question Text Mode; references below to the previous turn-based Interview Voice Mode are historical.
 
-The dashboard's Interview Coach is a working five-question practice interview. It uses the existing HTTP-only JWT cookie, Responses API SDK, safe provider-error mapper, and persistent shared AI quotas. Learning Roadmap and Career Analytics remain coming soon.
+The dashboard's Interview Coach is a working five-question practice interview. It uses the existing HTTP-only JWT cookie, Responses API SDK, safe provider-error mapper, and persistent shared AI quotas. Learning Roadmap and Career Analytics are now available; see the root README and HANDOVER.md for the integrated platform.
 
 ## Files
 
 - Frontend: new `src/InterviewCoach.tsx`, `src/InterviewCoach.css`, and `src/interviewSession.ts`; updated `src/App.tsx` for the live route, badges and toolkit count. The existing `src/voice.ts` and `src/VoiceMode.css` are reused without modification.
-- Backend: new `Server/routes/interviewCoach.js` and `Server/services/interviewCoach.js`; updated `Server/app.js` and `Server/.env.example`. No database models or authentication code changed.
+- Backend: new `Server/routes/interviewCoach.js` and `Server/services/interviewCoach.js`; updated `Server/app.js` and `Server/.env.example`. The later platform integration adds opt-in saved feedback and account session revocation; see ARCHITECTURE.md for current models and authentication.
 - Tests: new `Client/test/interviewSession.test.mjs`, `Client/test/interview-theme.test.mjs`, `Client/test/interview-browser.mjs`, `Server/test/interviewCoach.test.js`, and `Server/test/interviewCoachService.test.js`.
 - Documentation: this guide and the root `README.md`.
 
@@ -44,7 +47,7 @@ Voice Mode reuses `VoiceSession` from Career Coach. This is **voice-assisted, tu
 
 Speech recognition is feature-detected through `SpeechRecognition`/`webkitSpeechRecognition`; support varies by Chrome/Android Chrome, Safari/iOS, browser settings, device policy and operating system. Firefox and some Chromium configurations need text fallback. Speech synthesis has broader support but available English voices and playback policies vary. Use HTTPS or localhost. Recognition may send audio to the browser vendor's online service and can require connectivity; synthesis voices may also be remote. No raw audio recording is created or persisted by RiseTogether.
 
-Questions, answers, results and the interview token live only in frontend memory. No interview MongoDB collection, browser persistence or transcript logging is added. Refreshing, clearing or leaving the page loses the interview. Only the existing AI usage counters are persisted. A provider may retain submitted data under its own API policies despite `store: false`; the setup screen discloses that submitted text goes to OpenAI. Ending or navigating away does not undo a provider request already started or its usage reservation.
+Questions, submitted answers and the interview token live only in frontend memory; refreshing or leaving loses unfinished practice. The later platform integration adds an explicit Save feedback button: selecting it stores only the evaluation in your account, where it survives refresh/logout and can be deleted. Feedback may contain personal details or excerpts, so review before saving. Raw interview answers are not saved by this feature. A provider may retain submitted data under its own API policies despite `store: false`; the setup screen discloses that submitted text goes to OpenAI. Ending or navigating away does not undo a provider request already started or its usage reservation.
 
 Browser references: [SpeechRecognition](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition), [SpeechSynthesis](https://developer.mozilla.org/en-US/docs/Web/API/SpeechSynthesis).
 

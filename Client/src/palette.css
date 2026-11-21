@@ -2,7 +2,7 @@
 :root {
   --royal-blue: #2563EB;
   --royal-blue-hover: #1D4ED8;
-  --deep-navy: #0B1736;
+  --deep-navy: #0B1533;
   --light-blue: #DBEAFE;
   --accent-blue: #60A5FA;
   --primary: var(--royal-blue);
@@ -12,7 +12,7 @@
   --sidebar: var(--surface);
   --raised: #EFF6FF;
   --text: #0F172A;
-  --text-secondary: #64748B;
+  --text-secondary: #53627A;
   --text-on-soft: #475569;
   --link: var(--primary-hover);
   --highlight: var(--primary-hover);
@@ -21,12 +21,14 @@
   --soft: var(--light-blue);
   --soft-hover: #BFDBFE;
   --on-primary: #FFFFFF;
-  --border: #CBD5E1;
+  --border: #D5DEEB;
   --control-border: #7C8DA5;
   --focus: var(--royal-blue);
   --focus-halo: #2563EB26;
   --shadow: #0B17360D;
   --shadow-strong: #0B17361A;
+  --panel-radius: 17px;
+  --panel-shadow: 0 3px 12px var(--shadow);
   --overlay: #0B173680;
   --glass: #FFFFFFED;
   --banner-bg: var(--deep-navy);

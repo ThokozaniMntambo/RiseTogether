@@ -28,7 +28,7 @@ function diagnose(error) {
   if (['insufficient_quota', 'billing_hard_limit_reached', 'billing_limit_reached', 'spend_limit_exceeded', 'credit_balance_exhausted', 'organization_spend_limit_exceeded', 'project_spend_limit_exceeded', 'organization_usage_limit_exceeded'].includes(code) || type === 'insufficient_quota') {
     return { status: 429, code: 'VOICE_PROVIDER_BILLING_LIMIT', retryable: false, message: 'Live voice cannot start because the AI provider billing or spending limit has been reached. Contact the administrator.' };
   }
-  if (error?.name === 'APIConnectionTimeoutError' || ['ETIMEDOUT', 'VOICE_SIDEBAND_TIMEOUT'].includes(code) || [408, 504].includes(status)) {
+  if ([error?.name, error?.constructor?.name].includes('APIConnectionTimeoutError') || ['ETIMEDOUT', 'VOICE_SIDEBAND_TIMEOUT'].includes(code) || [408, 504].includes(status)) {
     return { status: 504, code: 'VOICE_PROVIDER_TIMEOUT', retryable: true, message: 'The live voice provider timed out. Please wait before retrying or use Text Mode.' };
   }
   if (status === 429) return { status: 429, code: 'VOICE_PROVIDER_RATE_LIMIT', retryable: true, retryAfter: 30, message: 'The live voice provider is rate limited. Wait at least 30 seconds before retrying.' };
@@ -44,9 +44,24 @@ function diagnose(error) {
   }
   return { status: status >= 500 ? 502 : 503, code: 'VOICE_UNAVAILABLE', retryable: true, message: 'Live voice is temporarily unavailable. Please use Text Mode or try again later.' };
 }
-function logFailure(error, operation, stage = 'unknown') {
+function logFailure(error, operation, stage = 'unknown', attemptId) {
   const failure = diagnose(error);
+  if (attemptId && operation === 'create') {
+    const { upstreamStatus, requestId } = fields(error);
+    const allowedTypes = ['AuthenticationError', 'APIConnectionError', 'APIConnectionTimeoutError', 'MongoServerError', 'MongoServerSelectionError'];
+    const errorType = error instanceof RealtimeError ? 'RealtimeError'
+      : [error?.name, error?.constructor?.name].find(name => allowedTypes.includes(name)) || 'Error';
+    logStart(attemptId, 'failure', { stage, status: failure.status, upstreamStatus, code: failure.code, requestId, errorType });
+    return;
+  }
   // operation and stage are hardcoded by server call sites, never supplied by clients.
-  console.error('[realtime-interview]', JSON.stringify({ operation, stage, code: failure.code, ...fields(error) }));
+  console.error('[realtime-interview]', JSON.stringify({ operation, stage, attemptId, code: failure.code, ...fields(error) }));
 }
-module.exports = { RealtimeError, localError, fields, diagnose, logFailure };
+
+function logStart(attemptId, event, { stage, status, upstreamStatus, code, requestId, errorType } = {}) {
+  const providerRequestId = typeof requestId === 'string' && /^req_[a-zA-Z0-9_-]{1,100}$/.test(requestId) ? requestId : undefined;
+  const entry = { timestamp: new Date().toISOString(), operation: 'create', attemptId, event, stage, status, upstreamStatus, code, errorType, providerRequestId };
+  const write = event === 'failure' ? console.error : console.info;
+  write('[realtime-interview]', JSON.stringify(entry));
+}
+module.exports = { RealtimeError, localError, fields, diagnose, logFailure, logStart };

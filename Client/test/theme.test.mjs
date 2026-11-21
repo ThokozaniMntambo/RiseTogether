@@ -16,7 +16,7 @@ for (const [name, saved] of [['first visit', null], ['saved light', 'light'], ['
       localStorage: { getItem: () => { if (saved instanceof Error) throw saved; return saved } },
     })
     assert.equal(root.dataset.theme, saved === 'dark' ? 'dark' : undefined)
-    assert.equal(meta.content, saved === 'dark' ? '#0B1736' : '#2563EB')
+    assert.equal(meta.content, saved === 'dark' ? '#0B1533' : '#2563EB')
   })
 }
 
@@ -37,7 +37,7 @@ for (const theme of ['light', 'dark']) {
   })
 }
 test('brand tokens match the requested blue palette', () => {
-  for (const [name, hex] of Object.entries({ primary: '#2563EB', 'primary-hover': '#1D4ED8', 'deep-navy': '#0B1736', 'light-blue': '#DBEAFE', accent: '#60A5FA', bg: '#F8FAFC', surface: '#FFFFFF', text: '#0F172A', 'text-secondary': '#64748B' })) {
+  for (const [name, hex] of Object.entries({ primary: '#2563EB', 'primary-hover': '#1D4ED8', 'deep-navy': '#0B1533', 'light-blue': '#DBEAFE', accent: '#60A5FA', bg: '#F8FAFC', surface: '#FFFFFF', text: '#0F172A', 'text-secondary': '#53627A' })) {
     assert.equal(resolve(`var(--${name})`), hex)
   }
 })

@@ -1,24 +1,227 @@
+import { HostedJobs, HostedVacancy, MyApplications, RecruitmentPage } from './Applications'
+import { canRecruit } from './applicationForm'
+import JobSearch from './JobSearch'
+import { Brand, Dashboard, Landing } from './Overview'
+import { modules } from './navigation'
 import { ThemeToggle } from './theme'
-import { useState } from 'react'
-import CareerCoach from './CareerCoach'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import CvCoach from './CvCoach'
 import InterviewCoach from './InterviewCoach'
+import { ProfilePage, RoadmapPage, AnalyticsPage } from './Workspace'
 import type { FormEvent } from 'react'
 import { BrowserRouter, Link, NavLink, Navigate, Outlet, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowUpRight, ArrowRight, Sparkles, Compass, FileText, MessagesSquare, Map, ChartNoAxesCombined, LayoutDashboard, LogOut, Menu, X, Check, ShieldCheck, ChevronRight, LoaderCircle, Eye, EyeOff, Sprout, GraduationCap } from 'lucide-react'
+import { BriefcaseBusiness, ArrowLeft, ArrowRight, Check, FileText, LayoutDashboard, LogOut, Menu, X, ShieldCheck, ChevronRight, LoaderCircle, Eye, EyeOff, Sprout, GraduationCap, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { AuthProvider, errorMessage, useAuth } from './auth'
-const modules = [
- { slug:'career-coach', title:'AI Career Coach', icon:Compass, description:'Find a direction that feels like you.', detail:'Explore career paths, understand your strengths, and discover where your skills could take you.', color:'purple' },
- { slug:'cv-coach', title:'AI CV Coach', icon:FileText, description:'Turn your potential into a standout CV.', detail:'Get guidance on presenting your education, projects, and experience with confidence.', color:'blue' },
- { slug:'interview-coach', title:'AI Interview Coach', icon:MessagesSquare, description:'Walk into your next interview ready.', detail:'Build confidence with guided interview practice and constructive feedback tailored to your goals.', color:'orange' },
- { slug:'learning-roadmap', title:'Learning Roadmap', icon:Map, description:'Small steps. A clearer way forward.', detail:'Connect the skills you want to develop with the career you want to pursue.', color:'green' },
- { slug:'career-analytics', title:'Career Analytics', icon:ChartNoAxesCombined, description:'See how far you’ve come.', detail:'Understand your progress and identify your next steps as you build career readiness.', color:'pink' }
-]
-function Brand(){return <Link className="brand" to="/"><span className="brand-icon"><Sprout size={23}/></span>Rise<span className="brand-light">Together</span><span className="brand-dot">.</span></Link>}
-function Landing(){const [open,setOpen]=useState(false);return <><header className="site-header"><div className="container nav"><Brand/><ThemeToggle/><nav aria-label="Main navigation" className={`site-links ${open?'open':''}`}><a href="#possibilities" onClick={()=>setOpen(false)}>Explore the platform</a><a href="#how-it-works" onClick={()=>setOpen(false)}>How it works</a><Link to="/login">Log in</Link><Link className="btn small" to="/register">Get started <ArrowUpRight size={16}/></Link></nav><button className="mobile-toggle" aria-label="Toggle navigation" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></div></header><main><section className="hero container"><div className="hero-copy"><span className="eyebrow"><span className="live-dot"/> YOUR NEXT CHAPTER STARTS HERE</span><h1>Your potential.<br/>Your future.<br/><span>Let’s build it.</span></h1><p>Big ambitions deserve a clear way forward. A career readiness space built for South African students and graduates, with personalised AI career coaching.</p><div className="hero-actions"><Link className="btn" to="/register">Start your journey <ArrowUpRight size={19}/></Link><a className="text-link" href="#possibilities">Explore what’s ahead <ArrowRight size={17}/></a></div><div className="hero-note"><ShieldCheck size={17}/> Your next step starts with AI Career Coach.</div></div><div className="hero-art" role="img" aria-label="Three rising steps: discover, prepare, rise"><div className="orbit"/><div className="orbit orbit-two"/><span className="art-label">A LITTLE DIRECTION. A WORLD OF POSSIBILITY.</span><div className="floating-tag tag-top"><GraduationCap size={20}/> Built for your next step</div><div className="stairs"><div className="step step-one"><span>01</span>DISCOVER</div><div className="step step-two"><span>02</span>PREPARE</div><div className="step step-three"><Sprout size={58}/><span>03</span>RISE</div></div><div className="floating-tag tag-bottom"><Sparkles size={23}/><div><strong>Potential meets possibility</strong><small>Your journey, at your pace.</small></div><ArrowUpRight/></div><span className="art-star">✳</span></div></section><div className="purpose-strip"><div className="container"><span>ROOTED IN SOUTH AFRICA. BUILT AROUND YOU.</span><p>From “where do I start?” to <strong>“I’m ready for what’s next.”</strong></p><span className="sa-colors"><i/><i/><i/><i/></span></div></div><section className="section container" id="possibilities"><div className="section-heading"><div><span className="eyebrow">YOUR CAREER TOOLKIT</span><h2>A little support.<br/>A lot more possibility.</h2></div><p>Five ways we’re helping you bridge the gap between where you are and where you want to be.</p></div><div className="feature-grid">{modules.map(m=><article className="feature-card" key={m.slug}><div className={`module-icon ${m.color}`}><m.icon/></div><span className="badge">{['career-coach', 'cv-coach', 'interview-coach'].includes(m.slug) ? 'Available now' : 'Coming soon'}</span><h3>{m.title}</h3><p>{m.description}</p><p className="feature-detail">{m.detail}</p><Link className="card-link" to={`/dashboard/${m.slug}`}>Explore module <ArrowUpRight size={18}/></Link></article>)}</div></section><section className="how-section" id="how-it-works"><div className="container"><span className="eyebrow">ONE STEP AT A TIME</span><h2>You don’t need it all figured out.</h2><div className="how-grid">{[['01','Make yourself at home','Create your account and access your own career readiness dashboard.'],['02','Explore your toolkit','Get to know the coaching and learning tools we’re building for your journey.'],['03','Grow from here','Return as new tools become available and take your next step with confidence.']].map(([n,t,d])=><div key={n}><span className="step-number">{n}</span><h3>{t}</h3><p>{d}</p></div>)}</div></div></section><section className="container"><div className="cta-banner"><div><span className="eyebrow">YOUR FUTURE IS STILL UNWRITTEN</span><h2>Let’s make your next chapter count.</h2><p>Start with one small step. We’ll build from there, together.</p></div><Link className="btn light" to="/register">Create your account <ArrowUpRight size={20}/></Link></div></section></main><footer className="container footer"><Brand/><span>Made for South Africa’s next generation.</span><small>© {new Date().getFullYear()} RiseTogether</small></footer></>}
-function AuthPage({register=false}:{register?:boolean}){const {user,authenticate}=useAuth(),navigate=useNavigate(),location=useLocation();const [error,setError]=useState(''),[busy,setBusy]=useState(false),[show,setShow]=useState(false);if(user)return <Navigate to="/dashboard" replace/>;async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();setBusy(true);setError('');const f=new FormData(e.currentTarget);try{await authenticate(register?'register':'login',{...(register?{name:String(f.get('name')).trim()}:{}),email:String(f.get('email')).trim(),password:String(f.get('password'))});const from=location.state?.from;navigate(typeof from==='string'&&from.startsWith('/dashboard')?from:'/dashboard',{replace:true})}catch(e){setError(errorMessage(e))}finally{setBusy(false)}}return <main className="auth-layout"><aside className="auth-story"><Brand/><div><span className="eyebrow">A NEW CHAPTER, TOGETHER</span><h1>Your future<br/>has room for<br/><em>possibility.</em></h1><p>You bring the ambition. We’re building the space to help you find your way forward.</p><div className="story-check"><Check size={18}/> Built for students and graduates</div><div className="story-check"><Check size={18}/> Rooted in the South African journey</div></div><small>Every journey begins with a single step.</small></aside><section className="auth-form-wrap"><div className="auth-theme-row"><ThemeToggle/></div><Link className="back-link" to="/">← Back to home</Link><div className="auth-form"><div className="module-icon green"><Sprout/></div><h2>{register?'Your next chapter starts here.':'Welcome back.'}</h2><p>{register?'Create an account and make space for your future.':'Sign in to your career readiness space.'}</p><form onSubmit={submit}>{register&&<label>Full name<input name="name" autoComplete="name" placeholder="e.g. Thandi Mokoena" required minLength={2} maxLength={80}/></label>}<label>Email address<input name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254}/></label><label>Password<div className="password-field"><input name="password" type={show?'text':'password'} autoComplete={register?'new-password':'current-password'} placeholder={register?'At least 8 characters':'Enter your password'} required minLength={register?8:1} maxLength={72}/><button type="button" aria-label={show?'Hide password':'Show password'} onClick={()=>setShow(!show)}>{show?<EyeOff size={19}/>:<Eye size={19}/>}</button></div></label>{register&&<small>Use at least 8 characters. Keep your password unique.</small>}{error&&<div className="error" role="alert">{error}</div>}<button className="btn full" disabled={busy}>{busy?<><LoaderCircle className="spin" size={18}/>Please wait…</>:<>{register?'Create account':'Sign in'}<ArrowRight size={18}/></>}</button></form><p className="auth-switch">{register?'Already have an account?':'New to RiseTogether?'} <Link to={register?'/login':'/register'}>{register?'Sign in':'Create an account'}</Link></p><div className="secure-note"><ShieldCheck size={15}/>Your personal space. A secure start.</div></div></section></main>}
-function Protected(){const {user,loading,error,refresh}=useAuth(),location=useLocation();if(loading)return <div className="loading" role="status"><LoaderCircle className="spin"/>Loading your space…</div>;if(error)return <div className="loading"><p className="error" role="alert">{error}</p><button className="btn" onClick={()=>void refresh()}>Try again</button><Link to="/">Back home</Link></div>;return user?<Outlet/>:<Navigate to="/login" state={{from:location.pathname}} replace/>}
-function DashboardLayout(){const {user,logout}=useAuth(),location=useLocation();const [open,setOpen]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);const current=modules.find(m=>location.pathname.endsWith(m.slug));async function signOut(){setBusy(true);try{await logout()}catch(e){setError(errorMessage(e))}finally{setBusy(false)}}return <div className="app-shell">{open&&<button className="sidebar-backdrop" aria-label="Close navigation" onClick={()=>setOpen(false)}/>}<aside className={`sidebar ${open?'visible':''}`}><Brand/><span className="sidebar-caption">YOUR WORKSPACE</span><nav aria-label="Dashboard navigation"><NavLink to="/dashboard" end onClick={()=>setOpen(false)}><LayoutDashboard size={19}/>Overview</NavLink>{modules.map(m=><NavLink key={m.slug} to={`/dashboard/${m.slug}`} onClick={()=>setOpen(false)}><m.icon size={19}/>{m.title}</NavLink>)}</nav><div className="sidebar-bottom"><div className="sidebar-tip"><Sprout size={26}/><strong>Progress starts small.</strong><p>Give yourself room to grow.</p></div>{error&&<div className="error" role="alert">{error}</div>}<button className="logout" onClick={()=>void signOut()} disabled={busy}><LogOut size={18}/>{busy?'Signing out…':'Sign out'}</button></div></aside><div className="workspace"><header className="topbar"><div><button className="mobile-toggle" aria-label="Toggle sidebar" aria-expanded={open} onClick={()=>setOpen(!open)}><Menu/></button><span className="breadcrumb">Workspace<ChevronRight size={14}/><strong>{current?.title||'Overview'}</strong></span></div><div className="workspace-actions"><ThemeToggle/><div className="user-chip"><span className="user-avatar">{user?.name.charAt(0).toUpperCase()}</span><span>{user?.name}<small>Your personal workspace</small></span></div></div></header><main className="dashboard-content"><Outlet/></main><footer className="workspace-footer">One step closer, together.<span>RiseTogether © {new Date().getFullYear()}</span></footer></div></div>}
-function Dashboard(){const {user}=useAuth();return <><span className="eyebrow">YOUR CAREER JOURNEY</span><h1 className="page-title">Hey {user?.name.split(' ')[0]}, let’s look ahead <span className="wave">✦</span></h1><p className="page-subtitle">You don’t need every answer today. Just a place to start.</p><section className="welcome-banner"><div><span className="badge">A FRESH START</span><h2>Your next chapter is full of possibility.</h2><p>Your account is ready. Explore the toolkit we’re building to help you move from potential to opportunity.</p><a className="btn light" href="#your-toolkit">Explore your toolkit<ArrowRight size={17}/></a></div><Sprout className="banner-sprout" size={150} strokeWidth={1}/></section><div className="overview-stats"><div><ShieldCheck/><span>Account status<strong>Ready to go</strong></span></div><div><Compass/><span>Career toolkit<strong>3 live, 2 coming soon</strong></span></div><div><ChartNoAxesCombined/><span>Start exploring<strong>AI Career Coach</strong></span></div></div><div className="toolkit-heading" id="your-toolkit"><div><h2>Your career toolkit</h2><p>A little guidance for every part of your journey.</p></div><span className="badge">Career, CV & Interview Coaches are live</span></div><div className="dashboard-grid">{modules.map(m=><Link to={`/dashboard/${m.slug}`} className="dashboard-card" key={m.slug}><div className="card-top"><div className={`module-icon ${m.color}`}><m.icon size={23}/></div><ArrowUpRight size={20}/></div><h3>{m.title}</h3><p>{m.description}</p><span className="badge">{['career-coach', 'cv-coach', 'interview-coach'].includes(m.slug) ? 'Available now' : 'Coming soon'}</span></Link>)}</div><section className="activity-empty"><ChartNoAxesCombined/><div><h3>Your story is just beginning</h3><p>Explore your next steps with AI Career Coach. Start a conversation about your interests, skills and goals.</p></div></section></>}
-function ModulePage(){const location=useLocation(),m=modules.find(m=>location.pathname.endsWith(m.slug))!;return <><span className="eyebrow">YOUR CAREER TOOLKIT</span><h1 className="page-title">{m.title}</h1><p className="page-subtitle">{m.description}</p><section className="coming-soon"><div className={`module-icon large ${m.color}`}><m.icon size={40}/></div><span className="badge">{['career-coach', 'cv-coach', 'interview-coach'].includes(m.slug) ? 'Available now' : 'Coming soon'}</span><h2>A little more possibility is on its way.</h2><p>{m.detail}</p><div className="development-note"><Sparkles size={19}/><span>This module is in development. AI coaching is not available yet, and no AI requests are being made.</span></div><Link className="btn" to="/dashboard">Back to your dashboard<ArrowRight size={17}/></Link></section></>}
-export default function App(){return <BrowserRouter><AuthProvider><Routes><Route path="/" element={<Landing/>}/><Route path="/register" element={<AuthPage register/>}/><Route path="/login" element={<AuthPage/>}/><Route element={<Protected/>}><Route path="/dashboard" element={<DashboardLayout/>}><Route index element={<Dashboard/>}/>{modules.map(m=><Route key={m.slug} path={m.slug} element={m.slug === 'career-coach' ? <CareerCoach/> : m.slug === 'cv-coach' ? <CvCoach/> : m.slug === 'interview-coach' ? <InterviewCoach/> : <ModulePage/>}/>)}</Route></Route><Route path="*" element={<main className="loading"><h1>Page not found</h1><Link className="btn" to="/">Back to home</Link></main>}/></Routes></AuthProvider></BrowserRouter>}
+const copyrightYear = new Date().getFullYear()
+const CareerCoach = lazy(() => import('./CareerCoach'))
+
+function AuthPage({ register = false }: { register?: boolean }) {
+  const { user, authenticate } = useAuth()
+  const navigate = useNavigate()
+  const { state } = useLocation()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [show, setShow] = useState(false)
+  const from: unknown = state?.from
+  const destination = typeof from === 'string' && /^\/dashboard(?:\/|$)/.test(from) ? from : '/dashboard'
+
+  if (user) return <Navigate to={destination} replace/>
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setBusy(true)
+    setError('')
+    const form = new FormData(event.currentTarget)
+    try {
+      await authenticate(register ? 'register' : 'login', {
+        ...(register ? { name: String(form.get('name')).trim() } : {}),
+        email: String(form.get('email')).trim(),
+        password: String(form.get('password')),
+      })
+      navigate(destination, { replace: true })
+    } catch (error) {
+      setError(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return <main className="auth-layout">
+    <aside className="auth-story">
+      <Brand/>
+      <div>
+        <span className="eyebrow">Career readiness</span>
+        <p className="auth-story-title">From campus<br/>to <em>career.</em></p>
+        <p>Build your CV, practise interviews and plan what comes next with AI career tools.</p>
+        <div className="story-check"><Check size={18}/> Built for students and graduates</div>
+        <div className="story-check"><Check size={18}/> Designed for South Africa</div>
+      </div>
+      <small>RiseTogether &copy; {copyrightYear}</small>
+    </aside>
+    <section className="auth-form-wrap">
+      <div className="auth-theme-row">
+        <Link className="back-link" to="/"><ArrowLeft size={17}/> Back to home</Link>
+        <ThemeToggle/>
+      </div>
+      <div className="auth-form">
+        <span className="module-icon"><Sprout aria-hidden="true"/></span>
+        <h1>{register ? 'Create your account' : 'Welcome back'}</h1>
+        <p>{register ? 'Get started with your own career workspace.' : 'Sign in to pick up where you left off.'}</p>
+        <form onSubmit={submit} aria-busy={busy}>
+          {register && <label htmlFor="auth-name">Full name<input id="auth-name" name="name" autoComplete="name" placeholder="e.g. Thandi Mokoena" required minLength={2} maxLength={80}/></label>}
+          <label htmlFor="auth-email">Email address<input id="auth-email" name="email" type="email" autoComplete="email" placeholder="you@example.com" required maxLength={254}/></label>
+          <label htmlFor="auth-password" className="password-label">Password</label>
+          <div className="password-field">
+            <input id="auth-password" name="password" type={show ? 'text' : 'password'} autoComplete={register ? 'new-password' : 'current-password'} placeholder={register ? 'At least 8 characters' : 'Enter your password'} required minLength={register ? 8 : 1} maxLength={72} aria-describedby={register ? 'password-hint' : undefined}/>
+            <button type="button" aria-label={show ? 'Hide password' : 'Show password'} onClick={() => setShow(!show)}>{show ? <EyeOff size={19}/> : <Eye size={19}/>}</button>
+          </div>
+          {register && <small id="password-hint">Use at least 8 characters.</small>}
+          {error && <div className="error" role="alert">{error}</div>}
+          <button type="submit" className="btn full" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={18}/>Please wait&hellip;</> : <>{register ? 'Create account' : 'Sign in'}<ArrowRight size={18}/></>}</button>
+        </form>
+        <p className="auth-switch">{register ? 'Already have an account?' : 'New to RiseTogether?'} <Link to={register ? '/login' : '/register'} state={state}>{register ? 'Sign in' : 'Create an account'}</Link></p>
+      </div>
+    </section>
+  </main>
+}
+
+function Protected() {
+  const { user, loading, error, refresh } = useAuth()
+  const location = useLocation()
+  if (loading) return <div className="loading" role="status"><LoaderCircle className="spin"/>Loading your workspace&hellip;</div>
+  if (error) return <div className="loading"><p className="error" role="alert">{error}</p><button className="btn" onClick={() => void refresh()}>Try again</button><Link to="/">Back home</Link></div>
+  return user ? <Outlet/> : <Navigate to="/login" state={{ from: location.pathname }} replace/>
+}
+
+function DashboardLayout() {
+  const { user, logout } = useAuth()
+  const { pathname } = useLocation()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const menuButton = useRef<HTMLButtonElement>(null)
+  const closeButton = useRef<HTMLButtonElement>(null)
+  const current = modules.find(module => pathname.endsWith('/' + module.slug))
+  const page = current?.title ||
+    (pathname.includes('/hosted-jobs') ? 'Hosted vacancies' :
+      pathname.endsWith('/my-applications') ? 'My Applications' :
+      pathname.endsWith('/employer') ? 'Employer workspace' :
+      pathname.endsWith('/profile') ? 'Your profile' : 'Overview')
+
+  function closeMenu() {
+    setOpen(false)
+    requestAnimationFrame(() => menuButton.current?.focus())
+  }
+
+  useEffect(() => {
+    if (!open) return
+    const focusFrame = requestAnimationFrame(() => closeButton.current?.focus())
+    function dismiss(event: KeyboardEvent) {
+      if (event.key === 'Escape') closeMenu()
+    }
+    window.addEventListener('keydown', dismiss)
+    const desktop = window.matchMedia('(min-width: 841px)')
+    function syncViewport() { if (desktop.matches) setOpen(false) }
+    desktop.addEventListener('change', syncViewport)
+    return () => {
+      cancelAnimationFrame(focusFrame)
+      window.removeEventListener('keydown', dismiss)
+      desktop.removeEventListener('change', syncViewport)
+    }
+  }, [open])
+
+  async function signOut() {
+    setError('')
+    setBusy(true)
+    try {
+      await logout()
+      navigate('/login', { replace: true })
+    }
+    catch (error) { setError(errorMessage(error)) }
+    finally { setBusy(false) }
+  }
+
+  const links = [
+    { url: '', title: 'Overview', icon: LayoutDashboard },
+    ...modules.map(module => ({ ...module, url: '/' + module.slug })),
+    { url: '/hosted-jobs', title: 'Hosted vacancies', icon: BriefcaseBusiness },
+    { url: '/my-applications', title: 'My Applications', icon: FileText },
+    { url: '/profile', title: 'Your profile', icon: GraduationCap },
+    ...(canRecruit(user?.role) ? [{ url: '/employer', title: 'Employer workspace', icon: ShieldCheck }] : []),
+  ]
+
+  return <div className={`app-shell ${collapsed ? 'sidebar-collapsed' : ''}`}>
+    {open && <button className="sidebar-backdrop" tabIndex={-1} aria-label="Close navigation" onClick={closeMenu}/>}
+    <aside id="workspace-sidebar" className={`sidebar ${open ? 'visible' : ''}`}>
+      <div className="sidebar-top">
+        <Brand/>
+        <button ref={closeButton} className="mobile-toggle icon-button" type="button" aria-label="Close sidebar" onClick={closeMenu}><X size={21}/></button>
+      </div>
+      <span className="sidebar-caption">Workspace</span>
+      <nav aria-label="Dashboard navigation">
+        {links.map(({ url, title, icon: Icon }) => <NavLink key={url} end={!url} to={'/dashboard' + url} onClick={() => {
+          if (open) {
+            setOpen(false)
+            requestAnimationFrame(() => document.getElementById('workspace-content')?.focus())
+          }
+        }} title={title}>
+          <Icon size={19} aria-hidden="true"/><span className="sidebar-label">{title}</span>
+        </NavLink>)}
+      </nav>
+      <div className="sidebar-bottom">
+        {error && <div className="error" role="alert">{error}</div>}
+        <button className="logout" onClick={() => void signOut()} disabled={busy} title="Sign out"><LogOut size={18}/><span className="sidebar-label">{busy ? 'Signing out…' : 'Sign out'}</span></button>
+      </div>
+    </aside>
+    <div className="workspace" inert={open}>
+      <a className="skip-link" href="#workspace-content">Skip to content</a>
+      <header className="topbar">
+        <div className="breadcrumb">
+          <button ref={menuButton} className="mobile-toggle icon-button" type="button" aria-label="Open sidebar" aria-controls="workspace-sidebar" aria-expanded={open} onClick={() => setOpen(true)}><Menu size={21}/></button>
+          <button className="desktop-toggle icon-button" type="button" aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'} aria-controls="workspace-sidebar" aria-expanded={!collapsed} onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelLeftOpen size={19}/> : <PanelLeftClose size={19}/>}</button>
+          <span>Workspace</span><ChevronRight size={14} aria-hidden="true"/><strong>{page}</strong>
+        </div>
+        <div className="workspace-actions">
+          <ThemeToggle/>
+          <Link className="user-chip" to="/dashboard/profile" aria-label="Your profile">
+            <span className="user-avatar" aria-hidden="true">{user?.name.trim().charAt(0).toUpperCase()}</span><span>{user?.name}</span>
+          </Link>
+        </div>
+      </header>
+      <main id="workspace-content" className="dashboard-content" tabIndex={-1}>
+        <Suspense fallback={<p className="route-loading" role="status"><LoaderCircle className="spin" size={19}/> Loading your career tool&hellip;</p>}><Outlet/></Suspense>
+      </main>
+      <footer className="workspace-footer">RiseTogether &copy; {copyrightYear}</footer>
+    </div>
+  </div>
+}
+export default function App() {
+  return <BrowserRouter>
+    <AuthProvider>
+      <Routes>
+        <Route path="/" element={<Landing/>}/>
+        <Route path="/register" element={<AuthPage register/>}/>
+        <Route path="/login" element={<AuthPage/>}/>
+        <Route element={<Protected/>}>
+          <Route path="/dashboard" element={<DashboardLayout/>}>
+            <Route index element={<Dashboard/>}/>
+            <Route path="profile" element={<ProfilePage/>}/>
+            <Route path="career-coach" element={<CareerCoach/>}/>
+            <Route path="cv-coach" element={<CvCoach/>}/>
+            <Route path="interview-coach" element={<InterviewCoach/>}/>
+            <Route path="learning-roadmap" element={<RoadmapPage/>}/>
+            <Route path="job-search" element={<JobSearch/>}/>
+            <Route path="career-analytics" element={<AnalyticsPage/>}/>
+            <Route path="hosted-jobs" element={<HostedJobs/>}/>
+            <Route path="hosted-jobs/:id" element={<HostedVacancy/>}/>
+            <Route path="my-applications" element={<MyApplications/>}/>
+            <Route path="employer" element={<RecruitmentPage/>}/>
+          </Route>
+        </Route>
+        <Route path="*" element={<main className="loading"><h1>Page not found</h1><Link className="btn" to="/">Back to home</Link></main>}/>
+      </Routes>
+    </AuthProvider>
+  </BrowserRouter>
+}
