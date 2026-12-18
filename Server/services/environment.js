@@ -1,5 +1,17 @@
 const { isIP } = require('node:net');
 function validate(env = process.env) {
+  for (const name of ['PORTFOLIO_MODE', 'DEMO_LIVE_AI']) {
+    if (env[name] !== undefined && !['true','false'].includes(env[name])) throw new Error('Invalid ' + name);
+  }
+  const demo = env.PORTFOLIO_MODE === 'true';
+  const db = env.MONGODB_DB_NAME;
+  if (db !== undefined && !/^[a-zA-Z0-9_-]{1,63}$/.test(db)) throw new Error('Invalid database name');
+  if (env.NODE_ENV === 'production' && (!db || /^test$/i.test(db))) throw new Error('Choose an explicit production database');
+  if (demo !== (db === 'risetogether_demo')) throw new Error('Reserve risetogether_demo for portfolio mode');
+  if (demo && (env.JOBS_PROVIDER !== 'demo' || env.REALTIME_ENABLED === 'true' || env.AI_DEV_TEST_MODE === 'true')) throw new Error('Portfolio requires fictional jobs and disabled voice and test mode');
+  if (env.DEMO_LIVE_AI === 'true' && (!demo || !env.OPENAI_API_KEY?.trim() ||
+    ['OPENAI_MODEL','OPENAI_CV_MODEL','OPENAI_INTERVIEW_MODEL'].some(name => env[name] !== 'gpt-4.1-mini') ||
+    !env.AI_MAX_REQUESTS || !env.AI_BUDGET_USD || !(Number(env.AI_REQUEST_RESERVE_USD) >= 0.10))) throw new Error('Live demo requires reviewed models and explicit budgets');
   if (env.APPLICATION_DATA_KEY !== undefined) {
     const decoded = Buffer.from(env.APPLICATION_DATA_KEY, 'base64');
     if (decoded.length !== 32 || decoded.toString('base64') !== env.APPLICATION_DATA_KEY) throw new Error('APPLICATION_DATA_KEY must be a base64-encoded 32-byte key.');
@@ -28,4 +40,8 @@ function validate(env = process.env) {
 function configureDns(env = process.env, dns = require('node:dns')) {
   if (env.DNS_SERVERS?.trim()) dns.setServers(env.DNS_SERVERS.split(',').map(value => value.trim()));
 }
-module.exports = { validate, configureDns };
+function databaseOptions(env = process.env) {
+  if (env.NODE_ENV === 'production' || env.PORTFOLIO_MODE === 'true') validate(env);
+  return env.MONGODB_DB_NAME ? { dbName: env.MONGODB_DB_NAME } : {};
+}
+module.exports = { validate, configureDns, databaseOptions };

@@ -6,3 +6,18 @@ dist/
 *.log
 coverage/
 *.tsbuildinfo
+# Machine-local preview tooling, hosting metadata and database artifacts
+/Server/scripts/inspectDemo.js
+.vercel/
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+*.pem
+*.key
+*.pfx
+*.bson
+*.wt
+WiredTiger*
+mongod.lock
+mongo-mem-*/

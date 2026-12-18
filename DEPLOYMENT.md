@@ -1,5 +1,30 @@
 # RiseTogether production deployment
 
+## Public portfolio
+
+The root Render blueprint is for a separate recruiter demo. It uses a single Node service and the same-origin Vercel proxy. Nothing is provisioned by editing this repository.
+
+1. Use a separate MongoDB replica set or Atlas deployment with credentials limited to risetogether_demo. The API creates indexes and seeds fictional records on session creation. Never point this service at personal data. Index creation and transactions must be supported.
+2. Retain PORTFOLIO_MODE=true, MONGODB_DB_NAME=risetogether_demo, JOBS_PROVIDER=demo, AI_DEV_TEST_MODE=false, REALTIME_ENABLED=false and DEMO_LIVE_AI=false. Supply MONGODB_URI, a unique random JWT_SECRET of at least 32 characters, and the exact public HTTPS CLIENT_ORIGIN in Render. No AI, voice, application encryption or jobs keys are required here. Omit DNS_SERVERS for system DNS.
+3. Keep the Vercel root at Client and VITE_API_URL at /api. Once a real Render service exists, set RENDER_API_ORIGIN in your local shell to its HTTPS origin without a trailing slash. Run npm run configure:render from Client, review the generated vercel.json diff and include that change in the approved source before deployment. The current placeholder intentionally prevents a Vercel build.
+4. Check /api/ready and /api/config through the proxy. Verify secure host-only rt_demo cookies, rejected cross-site writes, expiry, reset, logout, blocked registration and independent browser profiles. Check TRUST_PROXY_HOPS against the actual forwarding chain and direct backend access. The network limiter allows five starts per hour per IP per process. Restarts clear it. Use shared edge limits before scaling beyond one instance.
+5. For local portfolio testing supply the same flags to a separate server process with an isolated MongoDB replica set and development origin. The project .env may contain personal settings. Avoid inheriting credentials. The Explore Demo actions appear only when /api/config reports portfolio mode.
+
+### Optional live text coaching
+
+Leave this off for the public preview. Enabling it requires DEMO_LIVE_AI=true, a server-only OPENAI_API_KEY, OPENAI_MODEL, OPENAI_CV_MODEL and OPENAI_INTERVIEW_MODEL all set to gpt-4.1-mini, plus explicit AI_MAX_REQUESTS, AI_BUDGET_USD and AI_REQUEST_RESERVE_USD. Review actual model availability and worst-case pricing before enabling. The template reserves $0.10 per call with 50 calls and $5 total. These are cumulative reservation limits, not a provider invoice guarantee.
+
+The server atomically reserves one global and one session request before generation. Failed, interrupted or uncertain calls consume the reservation and never retry automatically. If a process crashes during generation the session stays locked to samples until expiry. Reset keeps the original expiry and consumed allowance. Logout revokes access immediately. MongoDB TTL cleanup runs asynchronously. Voice, uploads and real submissions stay disabled.
+
+### Test commands
+
+Use Node 24. Run npm test in Server and npm run lint, npm test, npm run build, npm run test:demo and node test/platform-browser.mjs --production-proxy in Client. Database tests start disposable loopback MongoDB replica sets. Set MONGOMS_SYSTEM_BINARY to a local mongod executable or allow the test harness to download MongoDB 8.0.19. Ensure the temporary drive has sufficient space. Browser tests use headless Chrome or Edge and a local test certificate.
+
+## Private application reference
+
+The following account and provider instructions describe the separate full application. Set PORTFOLIO_MODE=false and an explicit MONGODB_DB_NAME for that service. Confirm the location of existing accounts before switching databases. Keep the original database intact until a separate migration is approved.
+
+
 Status: deployment readiness implemented locally. No hosting resource has been created, no paid setting changed, and no public URL verified. Creating a service/project or publishing requires the owner's approval. Existing uncommitted work must be included in the reviewed deployment source; nothing here commits or pushes it automatically.
 
 ## Architecture and authentication
@@ -29,7 +54,7 @@ The backend sets a host-only `rt_session` cookie without a Domain attribute: `Ht
 
 ## 2. Configure MongoDB Atlas
 
-Use the existing cluster and database. In Atlas Database Access, use an application database user with the required permissions on the RiseTogether database. Copy the connection URI privately into Render's `MONGODB_URI`; URL-encode special characters in credentials. Do not paste the URI into a ticket, source file, frontend variable or deployment log.
+Use the verified private application database only for the private service. In Atlas Database Access, use an application database user with the required permissions on the RiseTogether database. Copy the connection URI privately into Render's `MONGODB_URI`; URL-encode special characters in credentials. Do not paste the URI into a ticket, source file, frontend variable or deployment log.
 
 In Atlas Network Access, add the outbound IP addresses/ranges shown for the selected Render service/region. Your laptop's allowed IP does not authorize Render. Verify that the cluster is running and not paused. Do not broaden network access automatically; the owner must make this account-level change.
 
@@ -41,7 +66,7 @@ Startup validates configuration and connects to MongoDB before listening, with a
 
 ## 3. Deploy the backend on Render, after approval
 
-Either import root `render.yaml` as a Blueprint (review the resource-creation screen first), or create a Web Service manually with equivalent settings:
+Create a separate private Web Service manually with the following settings. The root blueprint is reserved for the public demo.
 
 | Setting | Value |
 | --- | --- |
@@ -148,7 +173,7 @@ The HTTPS test uses a disposable self-signed certificate under ignored `Client/n
 - Only after separate voice approval and valid credentials/budget, test microphone permission, audio playback, sideband connection, heartbeat, end/cleanup and feedback on the real public frontend. Phase 4 supports 5- and 10-minute options within the approved server ceiling; see VOICE_FINALIZATION.md for remaining activation blockers.
 - Check Render logs for startup/provider errors without copying credential-bearing diagnostics. If readiness is 503 or the process never listens, review private environment settings, Atlas allowlist, cluster state and DNS. Never disable TLS checks.
 
-## Preparation verification results
+## Historical preparation verification results
 
 - Server: 119 tests passed, zero failed.
 - Client: 89 tests passed, zero failed.

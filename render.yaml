@@ -1,7 +1,7 @@
 # Preparation only. Creating/syncing a Blueprint deploys a service: obtain approval first.
 services:
   - type: web
-    name: risetogether-api
+    name: risetogether-portfolio
     runtime: node
     plan: free
     numInstances: 1
@@ -21,19 +21,23 @@ services:
         value: "false"
       - key: REALTIME_ENABLED
         value: "false"
+      - key: PORTFOLIO_MODE
+        value: "true"
       - key: JOBS_PROVIDER
-        value: adzuna
+        value: demo
+      - key: MONGODB_DB_NAME
+        value: risetogether_demo
+      - key: DEMO_LIVE_AI
+        value: "false"
+      - key: AI_MAX_REQUESTS
+        value: "50"
+      - key: AI_BUDGET_USD
+        value: "5.00"
+      - key: AI_REQUEST_RESERVE_USD
+        value: "0.10"
       - key: CLIENT_ORIGIN
         sync: false
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
-        sync: false
-      - key: APPLICATION_DATA_KEY
-        sync: false
-      - key: OPENAI_API_KEY
-        sync: false
-      - key: ADZUNA_APP_ID
-        sync: false
-      - key: ADZUNA_APP_KEY
         sync: false

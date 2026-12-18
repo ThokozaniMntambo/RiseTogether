@@ -11,10 +11,10 @@ import './VoiceMode.css'
 import './InterviewCoach.css'
 
 export default function InterviewCoach() {
-  const { refresh } = useAuth()
+  const { refresh, user } = useAuth()
   const [session] = useState(() => new InterviewSession(api))
   const state = useSyncExternalStore(session.subscribe, session.getSnapshot)
-  const [setup, setSetup] = useState<InterviewSetup>({ jobTitle: '', company: '', interviewType: 'General' })
+  const [setup, setSetup] = useState<InterviewSetup>({ jobTitle: user?.demo ? 'Junior Full-Stack Developer' : '', company: '', interviewType: 'General' })
   const [voiceMode, setVoiceMode] = useState(false)
   const [live, setLive] = useState(false)
   const [selectedVoice, setSelectedVoice] = useState('marin')
@@ -46,7 +46,7 @@ export default function InterviewCoach() {
         <span className="alex-emblem"><AudioLines size={38} aria-hidden="true"/></span>
         <span className="eyebrow">AI interviewer</span>
         <h2>Meet Alex</h2>
-        <p>Rehearse a role-specific interview with Alex in Live Voice, or work through five questions at your own pace in Text Mode.</p>
+        {user?.demo ? <p>Practise a five-question text interview with Alex.</p> : <p>Rehearse a role-specific interview with Alex in Live Voice, or work through five questions at your own pace in Text Mode.</p>}
         <span className="live-status">Ready to set up</span>
       </aside>
       <form className="interview-panel interview-setup" onSubmit={start} aria-busy={state.busy}>
@@ -57,10 +57,10 @@ export default function InterviewCoach() {
       <input id="interview-company" maxLength={120} value={setup.company} onChange={event => setSetup({ ...setup, company: event.target.value })} disabled={blocked} placeholder="A company you would like to join"/>
       <label htmlFor="interview-type">Interview type</label>
       <select id="interview-type" value={setup.interviewType} onChange={event => setSetup({ ...setup, interviewType: event.target.value as InterviewSetup['interviewType'] })} disabled={blocked}><option>General</option><option>Technical</option><option>Behavioural</option></select>
-      <fieldset disabled={blocked}><legend>Practice mode</legend><label><input type="radio" name="interview-mode" checked={!voiceMode} onChange={() => { setVoiceMode(false); setVoiceReady(false) }}/>Text Mode</label><label><input type="radio" name="interview-mode" checked={voiceMode} onChange={() => { setVoiceMode(true); setVoiceReady(false) }}/>Voice Mode</label></fieldset>
-      <p className="interview-note">Voice Mode is a live conversation with Alex. Starting requests microphone permission and sends live audio to OpenAI. You can speak freely and interrupt; no answer submission is needed. Voice access is limited during rollout. Text Mode is always available.</p>
+      <fieldset disabled={blocked}><legend>Practice mode</legend><label><input type="radio" name="interview-mode" checked={!voiceMode} onChange={() => { setVoiceMode(false); setVoiceReady(false) }}/>Text Mode</label><label><input type="radio" name="interview-mode" disabled={!!user?.demo} checked={voiceMode} onChange={() => { setVoiceMode(true); setVoiceReady(false) }}/>Voice Mode</label></fieldset>
+      {user?.demo ? <p>Live voice is disabled in the demo. Practise with five text questions.</p> : <p className="interview-note">Voice Mode is a live conversation with Alex. Starting requests microphone permission and sends live audio to OpenAI. You can speak freely and interrupt; no answer submission is needed. Voice access is limited during rollout. Text Mode is always available.</p>}
       {voiceMode && <><VoiceOptions seconds={durationSeconds} onDuration={setDurationSeconds} onReady={setVoiceReady}/><label htmlFor="interview-voice">Interviewer voice</label><select id="interview-voice" value={selectedVoice} onChange={e => setSelectedVoice(e.target.value)}><option value="marin">Marin</option><option value="cedar">Cedar</option></select><p className="interview-note">Choose a 5- or 10-minute maximum within the server-approved limit. A one-minute warning appears before expiry. Starting reserves the timed session and one feedback request from your shared AI allowance; safety limits may end it earlier. RiseTogether stores no raw audio. The server keeps the transcript in memory for up to 15 minutes after the call to prepare feedback. Avoid sensitive information.</p></>}
-      <div className="interview-privacy"><ShieldCheck size={20}/><p>Text Mode generates questions using AI. After five answers, a second AI request evaluates them. Both use your shared AI allowance; feedback may be unavailable if your allowance runs out. Your job details and submitted answers are sent to OpenAI. Do not include sensitive personal information. Questions and answers clear when you leave or refresh. After evaluation, select Save feedback to keep the feedback in your account.</p></div>
+      <div className="interview-privacy"><ShieldCheck size={20}/>{user?.demo && !user.demo.live ? <p>Try five pre-generated questions. Feedback illustrates a fictional interview and does not evaluate your answers.</p> : <p>Text Mode generates questions using AI. After five answers, a second AI request evaluates them. Both use your shared AI allowance; feedback may be unavailable if your allowance runs out. Your job details and submitted answers are sent to OpenAI. Do not include sensitive personal information. Questions and answers clear when you leave or refresh. After evaluation, select Save feedback to keep the feedback in your account.</p>}</div>
       <button className="btn" disabled={blocked || setup.jobTitle.trim().length < 2 || (voiceMode && !voiceReady)}>{state.busy ? <LoaderCircle className="spin" size={18}/> : <ArrowRight size={18}/>} {state.busy ? 'Preparing five questions...' : 'Start interview'}</button>
       {state.busy && <p role="status" className="interview-note">Generating tailored questions. This can take up to a minute.</p>}
     </form></div> : <>
@@ -81,7 +81,7 @@ export default function InterviewCoach() {
 
       {state.stage === 'review' && <section className="interview-panel" aria-busy={state.busy}>
         <h2 tabIndex={-1} ref={focusTarget}>{state.busy ? 'Preparing your interview feedback...' : 'Your five answers are ready'}</h2>
-        <p role="status" className="interview-note">{state.busy ? 'Evaluating relevance, clarity, evidence and role knowledge. This can take up to a minute.' : 'Your answers are kept below. Retry evaluation when your shared AI allowance and connection are available.'}</p>
+        <p role="status" className="interview-note">{user?.demo && !user.demo.live ? 'Review the fictional feedback example.' : state.busy ? 'Evaluating relevance, clarity, evidence and role knowledge. This can take up to a minute.' : 'Your answers are kept below. Retry evaluation when your shared AI allowance and connection are available.'}</p>
         {state.busy ? <LoaderCircle className="spin" aria-label="Evaluating interview"/> : <button className="btn" disabled={blocked} onClick={() => void session.evaluate()}>Retry evaluation<ArrowRight size={17}/></button>}
       </section>}
 

@@ -16,9 +16,8 @@ async function main() {
     const mongoose = require('mongoose');
     try {
       if (!process.env.MONGODB_URI) throw new Error('Missing database configuration');
-      require('node:dns').setServers(['8.8.8.8', '8.8.4.4']);
       require('../services/environment').configureDns();
-      await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000, autoIndex: false, autoCreate: false });
+      await mongoose.connect(process.env.MONGODB_URI, { ...require('../services/environment').databaseOptions(), serverSelectionTimeoutMS: 8000, autoIndex: false, autoCreate: false });
       const amount = Math.max(policy.minReserveMicros, Math.ceil((configuration.reserveUsd || 0) * 1e6)) + policy.feedbackReserveMicros;
       const snapshot = await require('../services/aiUsage').budgetSnapshot(amount, { voice: true });
       console.log(JSON.stringify({ check: 'persistent_application_budget', ...snapshot }, null, 2));

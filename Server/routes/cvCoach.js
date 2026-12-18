@@ -58,4 +58,4 @@ router.post('/', validate, async (req, res, next) => {
   } catch (error) { next(error); }
   finally { active.delete(userId); }
 });
-module.exports = router;
+module.exports = Object.assign(router, { validate });

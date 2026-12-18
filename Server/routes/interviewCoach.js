@@ -78,5 +78,5 @@ function run(operation) {
 }
 router.post('/questions', validateQuestions, run('questions'));
 router.post('/evaluate', validateEvaluation, run('evaluate'));
-router.use('/realtime', require('./realtimeInterview'));
-module.exports = router;
+if (process.env.PORTFOLIO_MODE !== 'true') router.use('/realtime', require('./realtimeInterview'));
+module.exports = Object.assign(router, { validateQuestions, validateEvaluation, signingKey });

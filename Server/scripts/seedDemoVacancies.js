@@ -8,10 +8,9 @@ async function main() {
     process.exitCode = 1;
     return;
   }
-  process.env.DNS_SERVERS ||= '8.8.8.8,8.8.4.4';
   environment.validate();
   environment.configureDns();
-  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000, socketTimeoutMS: 15000 });
+  await mongoose.connect(process.env.MONGODB_URI, { ...require('../services/environment').databaseOptions(), serverSelectionTimeoutMS: 10000, socketTimeoutMS: 15000 });
   const { inserted, present } = await require('../services/demoVacancies').seedDemoVacancies();
   console.log(`Development database ${mongoose.connection.name}: inserted ${inserted}, demo vacancies present ${present}.`);
 }

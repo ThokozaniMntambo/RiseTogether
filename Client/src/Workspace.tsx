@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { api, errorMessage } from './auth'
+import { api, errorMessage, useAuth } from './auth'
 import './Workspace.css'
 import RoadmapDashboard from './RoadmapDashboard'
 import type { RoadmapPlan } from './roadmapProgress'
@@ -40,7 +40,7 @@ export function RoadmapPage() {
   </div>
 }
 
-type Analytics = { saved: { career: number; cv: number; interview: number }; learning: { total: number; completed: number }; profileComplete: boolean }
+type Analytics = { summary?: { jobs: number; applications: number }; saved: { career: number; cv: number; interview: number }; learning: { total: number; completed: number }; profileComplete: boolean }
 export function AnalyticsPage() {
   const [data, setData] = useState<Analytics | null>(null), [plan, setPlan] = useState<Plan | null>(null), [error, setError] = useState('')
   useEffect(() => {
@@ -62,6 +62,10 @@ export function AnalyticsPage() {
         <p className="roadmap-muted">Counts of currently saved feedback, not all coaching sessions. Saving twice counts twice; deleting feedback reduces the count. These are not readiness or hiring scores.</p>
         {!totalSaved && <p>No saved feedback yet. Complete a coaching session and select Save feedback to start your history.</p>}
       </section>
+      {data.summary && <section className="workspace-panel"><h2>Job search activity</h2>
+        <p>{data.summary.jobs} saved vacancies · {data.summary.applications} direct applications</p>
+        <p>These fictional applications show how to track progress from submission to interview.</p>
+      </section>}
       <p className="roadmap-muted">Career profile: {data.profileComplete ? 'Education and goal saved' : 'Ready to complete'}</p>
       <RoadmapDashboard key={`${plan?.createdAt || ''}-${plan?.target || ''}`} plan={plan || { target: '', skills: [], steps: [] }}/>
       <Link to="/dashboard/learning-roadmap">Continue your roadmap →</Link>
@@ -77,10 +81,11 @@ function FeedbackValue({ value }: { value: unknown }) {
   return null
 }
 export function SavedFeedback({ kind, result }: { kind: 'career' | 'cv' | 'interview'; result?: unknown }) {
+  const { user } = useAuth()
   const [items, setItems] = useState<Saved[]>([]), [error, setError] = useState(''), [busy, setBusy] = useState(false), [status, setStatus] = useState('')
   async function load() { const { data } = await api.get('/workspace/results'); setItems(data.results.filter((item: Saved) => item.kind === kind)) }
   useEffect(() => { let active = true; api.get('/workspace/results').then(({ data }) => { if (active) setItems(data.results.filter((item: Saved) => item.kind === kind)) }).catch(e => { if (active) setError(errorMessage(e)) }); return () => { active = false } }, [kind])
   async function save() { if (busy) return; setBusy(true); setError(''); setStatus(''); try { await api.post('/workspace/results', { kind, result }); await load(); setStatus('Feedback saved to your account.') } catch (e) { setError(errorMessage(e)) } finally { setBusy(false) } }
   async function remove(id: string) { setBusy(true); setError(''); try { await api.delete(`/workspace/results/${id}`); setItems(items.filter(item => item._id !== id)) } catch (e) { setError(errorMessage(e)) } finally { setBusy(false) } }
-  return <section className="workspace-panel" aria-label="Saved feedback"><h2>Saved feedback</h2><p>Save feedback to keep it after refresh or logout. This stores the displayed feedback in your account, including any personal details it contains. Raw CVs and interview answers are not saved. Review suggestions for accuracy.</p>{Boolean(result) && <button className="btn" disabled={busy} onClick={() => void save()}>Save feedback</button>}{error && <p className="error" role="alert">{error}</p>}<p role="status">{status}</p>{items.length ? items.map(item => <details key={item._id}><summary>{kind} feedback · {new Date(item.createdAt).toLocaleString()}</summary><FeedbackValue value={item.result}/><button type="button" disabled={busy} onClick={() => void remove(item._id)}>Delete saved feedback</button></details>) : <p>No saved feedback in your latest 30 results.</p>}</section>
+  return <section className="workspace-panel" aria-label="Saved feedback"><h2>Saved feedback</h2><p>{user?.demo ? "Examples and saved feedback are temporary. Reset or exit to end access." : <>Save feedback to keep it after refresh or logout. This stores the displayed feedback in your account, including any personal details it contains. Raw CVs and interview answers are not saved. Review suggestions for accuracy.</>}</p>{Boolean(result) && <button className="btn" disabled={busy} onClick={() => void save()}>Save feedback</button>}{error && <p className="error" role="alert">{error}</p>}<p role="status">{status}</p>{items.length ? items.map(item => <details key={item._id}><summary>{kind} feedback · {new Date(item.createdAt).toLocaleString()}</summary><FeedbackValue value={item.result}/><button type="button" disabled={busy} onClick={() => void remove(item._id)}>Delete saved feedback</button></details>) : <p>No saved feedback in your latest 30 results.</p>}</section>
 }

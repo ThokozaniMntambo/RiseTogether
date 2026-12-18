@@ -7,7 +7,7 @@ async function main() {
   if (!d.id(userId) || !['seeker', 'employer', 'admin'].includes(role) || (role === 'employer' && !d.text(employerName, 2, 120))) throw new Error('Invalid provisioning arguments');
   require('../services/environment').validate();
   require('../services/environment').configureDns();
-  await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 10000 });
+  await mongoose.connect(process.env.MONGODB_URI, { ...require('../services/environment').databaseOptions(), serverSelectionTimeoutMS: 10000 });
   const user = await require('../models/User').findById(userId);
   if (!user) throw new Error('Account not found');
   user.role = role; user.employerName = role === 'employer' ? employerName.trim() : '';

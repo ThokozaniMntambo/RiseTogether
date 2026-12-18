@@ -1,7 +1,3 @@
-// Use Google DNS for MongoDB Atlas SRV lookups
-const dns = require('node:dns');
-dns.setServers(['8.8.8.8', '8.8.4.4']);
-
 require("dotenv").config({
   path: require("node:path").join(__dirname, ".env"),
 });
@@ -15,11 +11,14 @@ async function start() {
   mongoose.set("bufferCommands", false);
   mongoose.set("maxTimeMS", 10000);
   await mongoose.connect(process.env.MONGODB_URI, {
+    ...(process.env.MONGODB_DB_NAME ? { dbName: process.env.MONGODB_DB_NAME } : {}),
     serverSelectionTimeoutMS: 10000,
     socketTimeoutMS: 20000,
   });
   // Await unique indexes before accepting submissions; never drop existing indexes.
-  await Promise.all(['Vacancy', 'ApplicantCv', 'Application', 'ExternalOpportunity'].map(name => require(`./models/${name}`).init()));
+  if (process.env.PORTFOLIO_MODE === 'true') {
+    await require('./routes/demo').prepare();
+  } else await Promise.all(['Vacancy', 'ApplicantCv', 'Application', 'ExternalOpportunity'].map(name => require(`./models/${name}`).init()));
   const server = app.listen(
     process.env.PORT || 5000,
     require("./services/devTestMode").configured() ? "127.0.0.1" : "0.0.0.0",

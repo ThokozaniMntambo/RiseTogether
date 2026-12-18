@@ -98,4 +98,4 @@ router.post(['/', '/sessions'], validateRequest, limiter, async (req, res, next)
   finally { active.delete(userId); }
 });
 
-module.exports = router;
+module.exports = Object.assign(router, { validateRequest });

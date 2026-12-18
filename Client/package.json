@@ -10,6 +10,8 @@
     "test": "node --test test/*.test.mjs",
     "preview": "vite preview",
     "test:e2e": "node test/platform-browser.mjs",
+    "configure:render": "node scripts/configure-render.mjs",
+    "test:demo": "node test/platform-browser.mjs --production-proxy --demo",
     "test:deployment": "npm run build && node test/platform-browser.mjs --production-proxy"
   },
   "dependencies": {
@@ -30,6 +32,6 @@
     "@vitejs/plugin-react": "^6.1.2",
     "oxlint": "^1.89.0",
     "typescript": "~7.0.2",
-    "vite": "^8.3.5"
+    "vite": "^8.3.7"
   }
 }

@@ -27,7 +27,7 @@ router.put('/saved/:jobId', async (req, res) => {
   const job = provider.get(req.params.jobId);
   if (!job) return res.status(404).json({ message: 'Job is no longer in the search cache. Search again before saving.' });
   try {
-    await SavedJob.updateOne({ user: req.user.id, jobId: job.id }, { $setOnInsert: { user: req.user.id, jobId: job.id, snapshot: job } }, { upsert: true, runValidators: true });
+    await SavedJob.updateOne({ user: req.user.id, jobId: job.id }, { $setOnInsert: { user: req.user.id, jobId: job.id, snapshot: job, ...(req.demo && { demoExpiry: req.demo.expiresAt }) } }, { upsert: true, runValidators: true });
   } catch (error) { if (error.code !== 11000) throw error; }
   res.json({ message: 'Job saved.' });
 });

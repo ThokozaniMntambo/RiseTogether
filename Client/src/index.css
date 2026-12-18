@@ -244,3 +244,9 @@ svg { flex-shrink: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+.demo-banner {display:flex; flex-wrap:wrap; align-items:center; gap:.8rem; margin-bottom:1.25rem; padding:1rem; background:var(--surface); color:var(--text); border:1px solid var(--primary); border-radius:1rem; font-size:.91rem; overflow-wrap:anywhere}
+.demo-banner > div {flex:1 1 20rem; min-width:0}
+.demo-banner button,.demo-banner a {color:var(--text); text-decoration:underline; text-underline-offset:4px; font-weight:600; padding:.65rem; min-height:44px}
+.demo-banner button:focus-visible {outline:2px solid var(--primary)}
+.demo-banner [role=timer] {font-variant-numeric:tabular-nums}

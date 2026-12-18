@@ -41,6 +41,10 @@ app.get('/api/ready', (_req, res) => {
   const ready = mongoose.connection.readyState === 1;
   res.status(ready ? 200 : 503).json({ status: ready ? 'ready' : 'unavailable' });
 });
+const portfolio = process.env.PORTFOLIO_MODE === 'true';
+app.get('/api/config', (_req, res) => res.json({ portfolio }));
+// This router terminates unknown routes. Account APIs are never reachable in portfolio mode.
+if (portfolio) app.use('/api', require('./routes/demo'));
 const limiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: 'draft-8', legacyHeaders: false, message: { message: 'Too many attempts. Please try again in 15 minutes.' } });
 const emailRule = body('email').isString().trim().isEmail().isLength({ max: 254 }).withMessage('Enter a valid email address.').toLowerCase();
 function validate(req, res, next) {

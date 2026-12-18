@@ -1,6 +1,5 @@
 const path = require('node:path');
 const { parseArgs } = require('node:util');
-const dns = require('node:dns');
 const mongoose = require('mongoose');
 const { authorizeDemoBudget, DemoAuthorizationError } = require('../services/aiUsage');
 const { configureDns } = require('../services/environment');
@@ -24,9 +23,8 @@ async function main() {
     return;
   }
   try {
-    dns.setServers(['8.8.8.8', '8.8.4.4']);
     configureDns();
-    await mongoose.connect(process.env.MONGODB_URI, { serverSelectionTimeoutMS: 8000, autoIndex: false, autoCreate: false });
+    await mongoose.connect(process.env.MONGODB_URI, { ...require('../services/environment').databaseOptions(), serverSelectionTimeoutMS: 8000, autoIndex: false, autoCreate: false });
     const result = await authorizeDemoBudget({
       expectedUsd: values['expected-total-usd'],
       totalUsd: values['authorize-total-usd'],

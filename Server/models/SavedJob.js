@@ -5,4 +5,5 @@ const schema = new mongoose.Schema({
   snapshot: { type: mongoose.Schema.Types.Mixed },
 }, { timestamps: true });
 schema.index({ user: 1, jobId: 1 }, { unique: true });
+if (process.env.PORTFOLIO_MODE === 'true') schema.add({ demoExpiry: { type: Date, required: true, expires: 0 } });
 module.exports = mongoose.model('SavedJob', schema);
