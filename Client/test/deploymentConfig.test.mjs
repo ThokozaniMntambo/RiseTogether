@@ -15,3 +15,11 @@ test('production requires a same-origin API while local development keeps its pr
     else process.env.VITE_API_URL = previous
   }
 })
+
+
+test('API destination requires an actual HTTPS Render origin and preserves SPA fallback', async () => {
+  const { configure } = await import('../scripts/configure-render.mjs')
+  const config = { rewrites: [{ source: '/api/:path*' }, { destination: '/index.html' }] }
+  for (const invalid of [undefined, 'http://example.onrender.com', 'https://replace-with-x.onrender.com', 'https://api.onrender.com/extra']) assert.throws(() => configure(config, invalid))
+  assert.equal(configure(config, 'https://sample-api.onrender.com').rewrites[0].destination, 'https://sample-api.onrender.com/api/:path*')
+})

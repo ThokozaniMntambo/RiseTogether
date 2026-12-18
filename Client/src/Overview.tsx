@@ -7,6 +7,7 @@ import {
 import { api, useAuth } from './auth'
 import { ThemeToggle } from './theme'
 
+import { ExploreDemo } from './Demo'
 import { modules } from './navigation'
 
 const copyrightYear = new Date().getFullYear()
@@ -26,7 +27,7 @@ const stages = [
 
 export function Landing() {
   const [open, setOpen] = useState(false)
-  const { user } = useAuth()
+  const { user, portfolio } = useAuth()
   const start = user ? '/dashboard' : '/register'
 
   return <>
@@ -36,8 +37,8 @@ export function Landing() {
         <nav id="site-navigation" aria-label="Main navigation" className={`site-links ${open ? 'open' : ''}`}>
           <a href="#possibilities" onClick={() => setOpen(false)}>Platform</a>
           <a href="#how-it-works" onClick={() => setOpen(false)}>How it works</a>
-          {user ? <Link to="/dashboard">Dashboard</Link> : <Link to="/login">Log in</Link>}
-          <Link className="btn small" to={start}>Get started <ArrowUpRight size={16}/></Link>
+          {user ? <Link to="/dashboard">Dashboard</Link> : <Link to="/login">{portfolio ? "Demo access" : "Log in"}</Link>}
+          {portfolio && !user ? <ExploreDemo/> : <Link className="btn small" to={start}>Get started <ArrowUpRight size={16}/></Link>}
         </nav>
         <ThemeToggle/>
         <button type="button" className="mobile-toggle" aria-label="Toggle navigation" aria-controls="site-navigation" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X/> : <Menu/>}</button>
@@ -50,7 +51,7 @@ export function Landing() {
           <h1>Your potential.<br/>Your future.<br/><span>Let's build it.</span></h1>
           <p>Find your direction, build a stronger CV and practice interviews with AI coaching built for South African students and graduates.</p>
           <div className="hero-actions">
-            <Link className="btn" to={start}>Get started <ArrowUpRight size={19}/></Link>
+            {portfolio && !user ? <ExploreDemo/> : <Link className="btn" to={start}>Get started <ArrowUpRight size={19}/></Link>}
             <a className="btn btn-secondary" href="#possibilities">Explore platform <ArrowRight size={18}/></a>
           </div>
         </div>
@@ -89,7 +90,7 @@ export function Landing() {
       <section className="container">
         <div className="cta-banner">
           <div><h2>Ready for your next step?</h2><p>Bring your career planning, practice and job search into one workspace.</p></div>
-          <Link className="btn" to={start}>{user ? 'Open dashboard' : 'Create your account'} <ArrowUpRight size={18}/></Link>
+          {portfolio && !user ? <ExploreDemo/> : <Link className="btn" to={start}>{user ? 'Open dashboard' : 'Create your account'} <ArrowUpRight size={18}/></Link>}
         </div>
       </section>
     </main>
@@ -99,7 +100,7 @@ export function Landing() {
   </>
 }
 
-type Progress = { profileComplete: boolean; learning: { total: number; completed: number } }
+type Progress = { summary?: { jobs: number; applications: number }; profileComplete: boolean; learning: { total: number; completed: number } }
 type Activity = { _id: string; kind: keyof typeof feedbackRoutes; createdAt: string }
 
 const feedbackRoutes = {
@@ -159,6 +160,10 @@ export function Dashboard() {
       </section>
     </div>
 
+    {progress?.summary && <section className="demo-banner" aria-label="Job search summary">
+      <Link to="/dashboard/job-search">{progress.summary.jobs} saved vacancies</Link>
+      <Link to="/dashboard/my-applications">{progress.summary.applications} tracked applications</Link>
+    </section>}
     <div className="overview-details">
       <section className="overview-panel">
         <h2>Learning progress</h2>

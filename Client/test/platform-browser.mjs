@@ -51,10 +51,11 @@ const fill = (id, value) => evaluate(`(() => { const input = document.getElement
 
 import { createRequire } from 'node:module'
 const require = createRequire(import.meta.url)
-const { start } = require('../../Server/testSupport/platformFixture.cjs')
+const portfolio = process.argv.includes('--demo')
+const { start } = require(portfolio ? '../../Server/testSupport/demoFixture.cjs' : '../../Server/testSupport/platformFixture.cjs')
 const cvFiles = require('../../Server/testSupport/cvFiles.cjs')
 process.env.JOBS_PROVIDER = 'demo'
-const fixture = await start()
+let fixture
 const vite = productionProxy ? null : spawn(process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', '5182', '--strictPort'], { windowsHide: true, stdio: 'pipe' })
 let viteOutput = ''
 vite?.stdout.on('data', d => { viteOutput += d })
@@ -64,7 +65,8 @@ let activeUpload
 const failures = [], requests = []
 let proxy
 try {
-  if (productionProxy) proxy = await (await import('./productionProxy.mjs')).startProductionProxy(fixture.base, url => { const path = url.split('?')[0]; return (apiFailure && path === '/api/workspace/analytics') || (jobFailure && path === '/api/jobs') })
+  if (!portfolio) fixture = await start()
+  if (!portfolio && productionProxy) proxy = await (await import('./productionProxy.mjs')).startProductionProxy(fixture.base, url => { const path = url.split('?')[0]; return (apiFailure && path === '/api/workspace/analytics') || (jobFailure && path === '/api/jobs') })
   for (let i = 0; !productionProxy && i < 100; i++) {
     try { if ((await fetch('http://127.0.0.1:5182')).ok) break } catch {}
     if (i === 99) throw new Error('Vite failed to start: ' + viteOutput)
@@ -123,6 +125,40 @@ try {
     const doc = await command('DOM.getDocument'), input = await command('DOM.querySelector', { nodeId: doc.root.nodeId, selector })
     await command('DOM.setFileInputFiles', { nodeId: input.nodeId, files: [filePath] })
   }
+  if (portfolio) {
+    fixture = await start()
+    proxy = await (await import('./productionProxy.mjs')).startProductionProxy(fixture.base, () => false)
+    await go('/')
+    await until("document.body.innerText.includes('Explore Demo')")
+    await go('/login')
+    await until("document.body.innerText.includes('Explore Demo')")
+    await click('Explore Demo')
+    await until("document.body.innerText.includes('Welcome, Naledi')")
+    for (const width of [390, 768, 1440]) {
+      await command('Emulation.setDeviceMetricsOverride', { width, height: 920, deviceScaleFactor: 1, mobile: width < 768 })
+      for (const [path, text] of [['', '6 saved vacancies'], ['/career-coach', 'keyboard navigation'], ['/cv-coach', 'Fictional sample CV'], ['/interview-coach', 'Live voice is disabled'], ['/learning-roadmap', 'MongoDB'], ['/career-analytics', '3 direct applications'], ['/job-search', 'Example Baobab'], ['/my-applications', 'Interview invited']]) {
+        await go('/dashboard' + path)
+        await until('document.body.innerText.includes(' + JSON.stringify(text) + ')')
+        if (path === '/cv-coach') {
+          await evaluate("document.querySelector('.cv-submit').click()")
+          await until("document.body.innerText.includes('Graduate developer with practical React')")
+        }
+        if (path === '/interview-coach') {
+          await click('Start interview')
+          await until("document.body.innerText.includes('How did you design your React task board?')")
+        }
+        assert.equal(await evaluate('document.documentElement.scrollWidth <= innerWidth + 1'), true, path + ' overflow at ' + width)
+      }
+      console.log('PASS demo routes, cookie persistence and layout at ' + width)
+    }
+    await click('Reset demo')
+    await until("document.body.innerText.includes('Welcome, Naledi')")
+    await click('Exit demo')
+    await until("location.pathname === '/' && document.body.innerText.includes('Explore Demo')")
+    assert.deepEqual(failures, [])
+    assert.ok(!requests.some(r => r.includes('/realtime/sessions')))
+    console.log('PASS reset, exit and fictional demo over HTTPS')
+  } else {
   await go('/dashboard')
   await until("location.pathname === '/login'")
   console.log('PASS protected route redirects to login')
@@ -501,7 +537,8 @@ try {
   assert.ok(!requests.some(r => /\/realtime\/sessions/.test(r)))
   console.log('PASS safe API failure, saved feedback deletion, no paid Live Voice session requests or browser exceptions')
   console.log(`PASS ${productionProxy ? 'built production HTTPS proxy' : 'platform'} browser integration: real Express routes, mocked MongoDB and AI; no paid requests.`)
+  }
 } finally {
   if (socket?.readyState === WebSocket.OPEN) await command('Browser.close', {}, null).catch(() => {})
-  socket?.close(); browser.kill(); vite?.kill(); await proxy?.close(); await fixture.close()
+  socket?.close(); browser.kill(); vite?.kill(); await proxy?.close(); await fixture?.close()
 }

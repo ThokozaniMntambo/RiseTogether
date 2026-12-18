@@ -1,3 +1,4 @@
+import { ExploreDemo, DemoBanner } from './Demo'
 import { HostedJobs, HostedVacancy, MyApplications, RecruitmentPage } from './Applications'
 import { canRecruit } from './applicationForm'
 import JobSearch from './JobSearch'
@@ -16,7 +17,7 @@ const copyrightYear = new Date().getFullYear()
 const CareerCoach = lazy(() => import('./CareerCoach'))
 
 function AuthPage({ register = false }: { register?: boolean }) {
-  const { user, authenticate } = useAuth()
+  const { user, authenticate, portfolio } = useAuth()
   const navigate = useNavigate()
   const { state } = useLocation()
   const [error, setError] = useState('')
@@ -65,7 +66,7 @@ function AuthPage({ register = false }: { register?: boolean }) {
       </div>
       <div className="auth-form">
         <span className="module-icon"><Sprout aria-hidden="true"/></span>
-        <h1>{register ? 'Create your account' : 'Welcome back'}</h1>
+        {portfolio ? <><h1>Explore RiseTogether</h1><p>Try a fictional workspace for 30 minutes. Personal accounts are disabled here.</p><ExploreDemo/></> : <><h1>{register ? 'Create your account' : 'Welcome back'}</h1>
         <p>{register ? 'Get started with your own career workspace.' : 'Sign in to pick up where you left off.'}</p>
         <form onSubmit={submit} aria-busy={busy}>
           {register && <label htmlFor="auth-name">Full name<input id="auth-name" name="name" autoComplete="name" placeholder="e.g. Thandi Mokoena" required minLength={2} maxLength={80}/></label>}
@@ -79,18 +80,18 @@ function AuthPage({ register = false }: { register?: boolean }) {
           {error && <div className="error" role="alert">{error}</div>}
           <button type="submit" className="btn full" disabled={busy}>{busy ? <><LoaderCircle className="spin" size={18}/>Please wait&hellip;</> : <>{register ? 'Create account' : 'Sign in'}<ArrowRight size={18}/></>}</button>
         </form>
-        <p className="auth-switch">{register ? 'Already have an account?' : 'New to RiseTogether?'} <Link to={register ? '/login' : '/register'} state={state}>{register ? 'Sign in' : 'Create an account'}</Link></p>
+        <p className="auth-switch">{register ? 'Already have an account?' : 'New to RiseTogether?'} <Link to={register ? '/login' : '/register'} state={state}>{register ? 'Sign in' : 'Create an account'}</Link></p></>}
       </div>
     </section>
   </main>
 }
 
 function Protected() {
-  const { user, loading, error, refresh } = useAuth()
+  const { user, loading, error, refresh, portfolio } = useAuth()
   const location = useLocation()
   if (loading) return <div className="loading" role="status"><LoaderCircle className="spin"/>Loading your workspace&hellip;</div>
   if (error) return <div className="loading"><p className="error" role="alert">{error}</p><button className="btn" onClick={() => void refresh()}>Try again</button><Link to="/">Back home</Link></div>
-  return user ? <Outlet/> : <Navigate to="/login" state={{ from: location.pathname }} replace/>
+  return user ? <Outlet/> : <Navigate to={portfolio ? "/" : "/login"} state={{ from: location.pathname }} replace/>
 }
 
 function DashboardLayout() {
@@ -146,7 +147,7 @@ function DashboardLayout() {
   const links = [
     { url: '', title: 'Overview', icon: LayoutDashboard },
     ...modules.map(module => ({ ...module, url: '/' + module.slug })),
-    { url: '/hosted-jobs', title: 'Hosted vacancies', icon: BriefcaseBusiness },
+    ...(user?.demo ? [] : [{ url: '/hosted-jobs', title: 'Hosted vacancies', icon: BriefcaseBusiness }]),
     { url: '/my-applications', title: 'My Applications', icon: FileText },
     { url: '/profile', title: 'Your profile', icon: GraduationCap },
     ...(canRecruit(user?.role) ? [{ url: '/employer', title: 'Employer workspace', icon: ShieldCheck }] : []),
@@ -191,7 +192,8 @@ function DashboardLayout() {
         </div>
       </header>
       <main id="workspace-content" className="dashboard-content" tabIndex={-1}>
-        <Suspense fallback={<p className="route-loading" role="status"><LoaderCircle className="spin" size={19}/> Loading your career tool&hellip;</p>}><Outlet/></Suspense>
+        {user?.demo && <DemoBanner key={pathname}/>}
+        {user?.demo && /^\/dashboard\/(hosted-jobs|employer)/i.test(pathname) ? <Navigate to="/dashboard/job-search" replace/> : <Suspense key={user?.id} fallback={<p className="route-loading" role="status"><LoaderCircle className="spin" size={19}/> Loading your career tool&hellip;</p>}><Outlet/></Suspense>}
       </main>
       <footer className="workspace-footer">RiseTogether &copy; {copyrightYear}</footer>
     </div>

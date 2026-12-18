@@ -28,7 +28,6 @@ async function main() {
     AI_DEV_TEST_MODE: 'false',
     JOBS_PROVIDER: 'demo',
   });
-  process.env.DNS_SERVERS ||= '8.8.8.8,8.8.4.4';
   environment.validate();
   environment.configureDns();
   const app = require('../app');

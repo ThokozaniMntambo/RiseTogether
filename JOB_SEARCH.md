@@ -63,11 +63,7 @@ Restart the backend and refresh the browser. All original 18 fictional listings,
 
 ## Restore point and scope
 
-Before editing, a ZIP archive with 108 verified entries was created at:
-
-`C:/Users/THOKOZ~1/AppData/Local/Temp/RiseTogether-before-adzuna-20261106-095433.zip`
-
-It contains tracked and untracked source files, the pre-change Git diff and HEAD reference. Environment files were excluded. Existing unrelated uncommitted changes were preserved. For source recovery, extract to a separate folder and copy only the Job Search files you intend to restore. Normal presentation rollback needs only the provider setting above.
+For source recovery, use Git history to identify the Job Search files you intend to restore. To switch back to fictional vacancies, use the provider setting above.
 
 Integration changes are limited to Job Search services/routes/model/UI, job configuration examples, job tests/browser test and this guide. The original catalogue is retained verbatim in `Server/services/demoJobs.js`. No AI features, authentication code, MongoDB credentials or usage caps were changed by this integration.
 

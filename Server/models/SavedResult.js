@@ -5,4 +5,5 @@ const schema = new mongoose.Schema({
   result: { type: mongoose.Schema.Types.Mixed, required: true },
 }, { timestamps: true });
 schema.index({ user: 1, createdAt: -1 });
+if (process.env.PORTFOLIO_MODE === 'true') schema.add({ demoExpiry: { type: Date, required: true, expires: 0 } });
 module.exports = mongoose.model('SavedResult', schema);

@@ -2,6 +2,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 module.exports = async function auth(req, res, next) {
+  if (req.demo && process.env.PORTFOLIO_MODE === 'true') return next();
   try {
     const token = req.cookies.rt_session;
     if (!token) return res.status(401).json({ message: 'Please sign in to continue.' });

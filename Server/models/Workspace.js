@@ -9,4 +9,5 @@ const schema = new mongoose.Schema({
   },
   roadmap: { target: String, skills: [String], steps: [step], createdAt: Date },
 }, { timestamps: true });
+if (process.env.PORTFOLIO_MODE === 'true') schema.add({ demoExpiry: { type: Date, required: true, expires: 0 } });
 module.exports = mongoose.model('Workspace', schema);

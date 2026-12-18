@@ -27,7 +27,7 @@ function recentHistory(messages: Message[], message: string) {
 
 export default function CareerCoach() {
   const { user, refresh } = useAuth()
-  const [messages, setMessages] = useState<Message[]>([])
+  const [messages, setMessages] = useState<Message[]>(user?.demo?.conversation || [])
   const [draft, setDraft] = useState('')
   const [pending, setPending] = useState('')
   const [error, setError] = useState('')
@@ -89,9 +89,9 @@ export default function CareerCoach() {
     const request = new AbortController()
     controller.current = request
     try {
-      const { data } = await api.post<{ reply: string }>('/ai/career-coach', { message: requestMessage, history: recentHistory(messages, requestMessage) }, { timeout: 65000, signal: request.signal })
+      const { data } = await api.post<{ reply: string; demoSource?: string }>('/ai/career-coach', { message: requestMessage, history: recentHistory(messages, requestMessage) }, { timeout: 65000, signal: request.signal })
       if (typeof data.reply !== 'string' || !data.reply.trim()) throw new Error('Missing coach reply')
-      setMessages(previous => [...previous, { role: 'user', content: message }, { role: 'assistant', content: data.reply.trim() }])
+      setMessages(previous => [...previous, { role: 'user', content: message }, { role: 'assistant', content: (data.demoSource === 'sample' ? '**Pre-generated example**\n\n' : '') + data.reply.trim() }])
       setDraft('')
       if (voiceGeneration !== null) voice.speak(data.reply.trim(), voiceGeneration)
     } catch (failure) {
@@ -138,7 +138,7 @@ export default function CareerCoach() {
           <div><h2>Your career coach</h2><p>Built around your next chapter</p></div>
           <button className="career-new-chat" onClick={newConversation} disabled={busy || expired || unavailable} aria-label="Start a new conversation"><Plus size={17}/><span>New chat</span></button>
         </header>
-        <div className="career-voice-entry"><button type="button" className="voice-control" onClick={() => { voice.open(); setError('') }} disabled={voiceState.active || busy} aria-expanded={voiceState.active} aria-controls="career-voice-mode"><Mic size={17} aria-hidden="true"/>Voice Mode</button></div>
+        {!user?.demo && <div className="career-voice-entry"><button type="button" className="voice-control" onClick={() => { voice.open(); setError('') }} disabled={voiceState.active || busy} aria-expanded={voiceState.active} aria-controls="career-voice-mode"><Mic size={17} aria-hidden="true"/>Voice Mode</button></div>}
         {voiceState.active && <section className="voice-mode" id="career-voice-mode" aria-label="Voice Mode">
           <div className="voice-heading"><h3><Mic size={18} aria-hidden="true"/>Voice Mode</h3><span className={`voice-status ${listening ? 'is-listening' : ''}`} role="status" aria-live="polite"><span className="voice-indicator"/>{voiceStatus}</span></div>
           <p id="voice-instructions">Select Speak, then review or edit your transcript in the message box before sending. The microphone stops after each question or 30 seconds.</p>
@@ -176,12 +176,12 @@ export default function CareerCoach() {
             <textarea ref={composer} id="career-message" value={draft} onChange={event => setDraft(event.target.value)} onKeyDown={onKeyDown} maxLength={2000} rows={3} disabled={busy || expired || unavailable || listening} placeholder="What would you like to explore about your career?" aria-describedby="career-composer-hint"/>
             <div className="career-composer-actions"><span id="career-composer-hint">{draft.length.toLocaleString()} / 2,000<span className="career-key-hint"> · Enter to send, Shift + Enter for a new line</span></span><button className="btn" type="submit" disabled={!draft.trim() || busy || expired || unavailable || listening} aria-label={busy ? 'Waiting for Career Coach' : 'Send message'}>{busy ? <LoaderCircle className="spin" size={17}/> : <Send size={17}/>}<span>{busy ? 'Thinking' : voiceState.active ? 'Confirm & send' : 'Send'}</span></button></div>
           </form>
-          <p className="career-chat-footnote">Messages are shared with OpenAI. Avoid sensitive details. AI can make mistakes; check important information with official sources.</p>
+          {user?.demo && !user.demo.live ? <p className="career-chat-footnote">Try a question to see a pre-generated reply.</p> : <p className="career-chat-footnote">Messages are shared with OpenAI. Avoid sensitive details. AI can make mistakes; check important information with official sources.</p>}
         </div>
       </section>
       <aside className="career-chat-aside" aria-label="Coaching tips">
         <button type="button" className="btn" onClick={() => void loadSavedProfile()} disabled={busy}>Use saved profile</button><div className="career-tip-card"><span className="module-icon green"><Leaf size={23}/></span><span className="eyebrow">ONE STEP AT A TIME</span><h2>Small questions.<br/>Fresh possibilities.</h2><p>Your next move does not need to be a big leap. We can work through it together.</p><ul><li>Explore careers that interest you</li><li>Recognise your transferable skills</li><li>Find practical ways to get started</li></ul></div>
-        <div className="career-privacy-card"><ShieldCheck size={20}/><div><h3>Your conversation, with care.</h3><p>Your message and recent conversation are shared with OpenAI for guidance. Avoid ID numbers, contact details and sensitive information.</p><p>This chat is kept only on this page. Leaving or refreshing clears it. Usage limits apply to each request.</p></div></div>
+        {user?.demo && !user.demo.live ? <p>Fictional conversation. No messages go to OpenAI.</p> : <div className="career-privacy-card"><ShieldCheck size={20}/><div><h3>Your conversation, with care.</h3><p>Your message and recent conversation are shared with OpenAI for guidance. Avoid ID numbers, contact details and sensitive information.</p><p>This chat is kept only on this page. Leaving or refreshing clears it. Usage limits apply to each request.</p></div></div>}
       </aside>
     </div>
     <SavedFeedback kind="career" result={lastReply ? { reply: lastReply } : undefined}/>

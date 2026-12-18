@@ -2,7 +2,7 @@ import { externalApplicationLink } from './applicationForm'
 import { Link } from 'react-router-dom'
 import { useEffect, useRef, useState } from 'react'
 import { Bookmark, BriefcaseBusiness, MapPin, Search } from 'lucide-react'
-import { api, errorMessage } from './auth'
+import { api, errorMessage, useAuth } from './auth'
 import './JobSearch.css'
 
 type Job = { id: string; title: string; company: string; location: string; employmentType: string; experienceLevel: string; skills: string[]; summary: string; description: string; qualifications: string[]; source: string; applicationUrl: string | null; publishedAt?: string | null; salaryMin?: number | null; salaryMax?: number | null; salaryPredicted?: boolean }
@@ -16,6 +16,7 @@ function salary(job: Job) {
   return values.length ? `${job.salaryPredicted ? 'Estimated salary' : 'Salary'}: ${values.map(value => new Intl.NumberFormat('en-ZA', { style: 'currency', currency: 'ZAR', maximumFractionDigits: 0 }).format(value)).join(' - ')}` : 'Salary not supplied'
 }
 export default function JobSearch() {
+  const { user } = useAuth()
   const [filters, setFilters] = useState<Filters>(empty), [jobs, setJobs] = useState<Job[]>([])
   const [options, setOptions] = useState<Record<string, string[]>>({}), [saved, setSaved] = useState<string[]>([])
   const [loading, setLoading] = useState(true), [error, setError] = useState(''), [savedError, setSavedError] = useState('')
@@ -53,7 +54,7 @@ export default function JobSearch() {
   const saveButton = (job: Job) => <button className="job-secondary" disabled={!savedReady || saving} aria-pressed={saved.includes(job.id)} onClick={() => void toggle(job)}><Bookmark size={16}/>{saved.includes(job.id) ? 'Remove saved job' : 'Save job'}</button>
   const application = selected ? applicationLink(selected) : null
   return <section className="jobs-page"><span className="eyebrow">EXPLORE YOUR NEXT STEP</span><h1 className="page-title">Job Search</h1><p className="page-subtitle">Explore technology roles for South African students and graduates.</p>
-    <div className="jobs-application-nav"><Link className="job-secondary" to="/dashboard/hosted-jobs">Apply Directly: hosted vacancies</Link><Link className="job-secondary" to="/dashboard/my-applications">My Applications</Link></div>
+    <div className="jobs-application-nav">{!user?.demo && <Link className="job-secondary" to="/dashboard/hosted-jobs">Apply Directly: hosted vacancies</Link>}<Link className="job-secondary" to="/dashboard/my-applications">My Applications</Link></div>
     <aside className="jobs-demo"><BriefcaseBusiness size={24}/><div><strong>{mode === 'demo' ? 'Demonstration mode - fictional sample jobs' : mode === 'adzuna' ? 'South African vacancies provided by Adzuna' : 'Connecting to job search'}</strong><p>{mode === 'demo' ? 'All 18 listings and company names are fictional. Applications are unavailable.' : 'Live listings can change or expire. Adzuna supplies description excerpts; follow the application link for full details.'}</p>{mode === 'adzuna' && <a href="https://www.adzuna.co.za" target="_blank" rel="noopener noreferrer">Jobs by Adzuna</a>}</div></aside>
     {mode === 'adzuna' && <p className="jobs-status">Experience filters add graduate, junior or intern keywords; Adzuna does not supply a structured experience level. Saved listings are snapshots and may have expired.</p>}
     <div className="jobs-filters"><label className="jobs-keyword" htmlFor="jobs-keyword"><Search size={17}/>Job title, company or keyword<input id="jobs-keyword" type="search" maxLength={200} placeholder="Try Python, analyst or cloud" value={filters.q} onChange={e => { setPage(1); setFilters({ ...filters, q: e.target.value }) }}/></label>
